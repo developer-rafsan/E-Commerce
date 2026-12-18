@@ -1,0 +1,37 @@
+﻿# Dependencies
+/node_modules/
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+/build/
+*.tsbuildinfo
+
+# Local environment variables
+.env*
+!.env.example
+
+# Logs and test output
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+/coverage/
+/playwright-report/
+/test-results/
+
+# Deployment and local tooling
+/.vercel/
+/.turbo/
+
+# Local planning documents
+/SUMU-SHOP-PLANNING/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
