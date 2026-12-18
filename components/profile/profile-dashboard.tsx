@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useActionState, useState, type KeyboardEvent } from "react";
 import { LuChevronDown, LuChevronRight, LuClipboardList, LuHeart, LuLayoutDashboard, LuMessageCircle, LuPhone, LuShoppingBag, LuUserRound, LuMapPin } from "react-icons/lu";
 import { ProfileShopping } from "./profile-shopping";
 import { RetryOrderEmail } from "./retry-order-email";
@@ -10,6 +10,7 @@ import { ProductImage } from "@/components/product-image";
 import { useStore } from "@/components/store-provider";
 import { formatPrice, products } from "@/data/products";
 import { shopConfig } from "@/lib/site-config";
+import { saveCustomerDetails, type CustomerDetailsState } from "@/app/profile/actions";
 
 const tabs = [
   { id: "overview", label: "ড্যাশবোর্ড", icon: LuLayoutDashboard },
@@ -27,7 +28,7 @@ const panelClass = "rounded-2xl border border-[#e3e8e2] bg-white p-5 sm:p-6";
 const inputClass = "mt-2 min-h-12 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 outline-none focus:border-[#167A3C] focus:ring-2 focus:ring-[#167A3C]/10";
 const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-lg bg-[#167A3C] px-5 py-2.5 text-sm font-bold text-white";
 
-type ProfileUser = { name?: string | null; email?: string | null; image?: string | null; username?: string; provider?: string };
+type ProfileUser = { name?: string | null; email?: string | null; image?: string | null; username?: string; provider?: string; phone?: string | null; district?: string | null; area?: string | null; address?: string | null };
 type ProfileOrder = { id: string; createdAt: string; status: string; confirmationEmailStatus: string; subtotal: number; items: { id: string; productSlug: string; productName: string; unitPrice: number; quantity: number }[] };
 
 export function ProfileDashboard({ user, orders = [], logoutAction }: { user: ProfileUser; orders?: ProfileOrder[]; logoutAction: () => Promise<void> }) {
@@ -67,7 +68,7 @@ export function ProfileDashboard({ user, orders = [], logoutAction }: { user: Pr
             <div key={id} role="tabpanel" id={"profile-panel-" + id} aria-labelledby={"profile-tab-" + id} hidden={active !== id} tabIndex={0}>
               {id === "overview" && <ProfileShopping onSelect={tab => { setActive(tab); document.getElementById("profile-tab-" + tab)?.focus(); }} />}
               {id === "personal" && <PersonalInfo user={user} />}
-              {id === "address" && <ProfileForm title="ডেলিভারির ঠিকানা" fields={[["district", "জেলা", "text"], ["area", "এলাকা / উপজেলা", "text"], ["address", "সম্পূর্ণ ঠিকানা", "text"]]} />}
+              {id === "address" && <CustomerDetailsForm user={user} />}
               {id === "orders" && <section className={panelClass}>
                 <h2 className="text-xl font-bold">সাম্প্রতিক অর্ডার</h2>
                 {orders.length ? <div className="mt-5 space-y-3">{orders.map(order => <details key={order.id} className="group rounded-xl border border-gray-200 bg-white">
@@ -95,23 +96,24 @@ export function ProfileDashboard({ user, orders = [], logoutAction }: { user: Pr
   );
 }
 
-function ProfileForm({ title, fields }: { title: string; fields: string[][] }) {
-  const [saved, setSaved] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaved(true);
-  }
-
+function CustomerDetailsForm({ user }: { user: ProfileUser }) {
+  const initialState: CustomerDetailsState = {};
+  const [state, formAction, pending] = useActionState(saveCustomerDetails, initialState);
   return (
     <section className={panelClass}>
-      <h2 className="text-xl font-bold">{title}</h2>
-      <p className="mt-2 text-sm text-gray-500">তথ্য এই পেজে অস্থায়ীভাবে থাকবে। অ্যাকাউন্ট সেবা চালু হলে স্থায়ীভাবে সংরক্ষণ করা যাবে।</p>
-      <form onSubmit={submit} onChange={() => setSaved(false)} className="mt-6 space-y-4">
+      <h2 className="text-xl font-bold">ডেলিভারির ঠিকানা</h2>
+      <p className="mt-2 text-sm text-gray-500">সংরক্ষিত তথ্য আপনার পরবর্তী চেকআউটে ব্যবহার করা হবে।</p>
+      <form action={formAction} className="mt-6 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          {fields.map(([name, label, type]) => <label key={name} className="block text-sm font-semibold">{label}<input name={name} type={type} maxLength={name === "address" ? 500 : 100} className={inputClass} required={name !== "email"} autoComplete={name === "phone" ? "tel" : name === "name" ? "name" : name === "email" ? "email" : name === "address" ? "street-address" : undefined} /></label>)}
+          <label className="block text-sm font-semibold">পূর্ণ নাম<input name="name" type="text" required minLength={2} maxLength={100} defaultValue={user.name ?? ""} autoComplete="name" className={inputClass} /></label>
+          <label className="block text-sm font-semibold">মোবাইল নম্বর<input name="phone" type="tel" required maxLength={24} defaultValue={user.phone ?? ""} autoComplete="tel" inputMode="tel" placeholder="01XXXXXXXXX" className={inputClass} /></label>
+          <label className="block text-sm font-semibold">জেলা<input name="district" type="text" required minLength={2} maxLength={100} defaultValue={user.district ?? ""} autoComplete="address-level1" className={inputClass} /></label>
+          <label className="block text-sm font-semibold">এলাকা / উপজেলা<input name="area" type="text" required minLength={2} maxLength={100} defaultValue={user.area ?? ""} autoComplete="address-level2" className={inputClass} /></label>
+          <label className="block text-sm font-semibold sm:col-span-2">সম্পূর্ণ ঠিকানা<textarea name="address" required minLength={8} maxLength={500} defaultValue={user.address ?? ""} autoComplete="street-address" className={`${inputClass} min-h-24`} /></label>
         </div>
-        <button className={buttonClass} type="submit">তথ্য নিশ্চিত করুন</button>
-        <p role="status" className="text-sm text-[#167A3C]">{saved ? "তথ্য নিশ্চিত হয়েছে। এই পেজে অস্থায়ীভাবে রাখা আছে।" : ""}</p>
+        {state.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#a90404]">{state.error}</p>}
+        {state.saved && <p role="status" className="text-sm font-semibold text-[#167A3C]">আপনার তথ্য সংরক্ষণ করা হয়েছে।</p>}
+        <button className={buttonClass} type="submit" disabled={pending}>{pending ? "সংরক্ষণ হচ্ছে…" : "তথ্য সংরক্ষণ করুন"}</button>
       </form>
     </section>
   );

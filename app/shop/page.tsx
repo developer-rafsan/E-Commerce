@@ -1,4 +1,6 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "সকল পণ্য | SUMU SHOP", description: "SUMU SHOP-এর পণ্য দেখুন এবং Cash on Delivery-এ অর্ডার করুন।", alternates: { canonical: "/shop" } };
 import { categories, products } from "@/data/products";
 import { ProductGrid } from "@/components/product-grid";
 import { SectionHeading } from "@/components/section-heading";

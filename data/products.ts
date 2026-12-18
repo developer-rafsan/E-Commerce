@@ -27,6 +27,28 @@ export const products: Product[] = [
   { id:"p13",slug:"cotton-daily-pouch",image:"/images/products/cotton-daily-pouch.webp",name:"কটন ডেইলি পাউচ",category:"fashion",additionalCategories:["bags-pouches"],brand:"Everyday",price:390,color:"#e1e8d9",icon:"▱",description:"দৈনন্দিন ছোট প্রয়োজনীয় জিনিস গুছিয়ে রাখার কটন পাউচ।" },
   { id:"p14",slug:"wooden-serving-tray",image:"/images/products/wooden-serving-tray.webp",name:"উডেন সার্ভিং ট্রে",category:"kitchen",brand:"NOVA Home",price:890,color:"#eee1d1",icon:"▣",description:"চা, নাশতা ও খাবার পরিবেশনের জন্য কাঠের ট্রে।" },
 ];
+
+function validateCatalog(catalog: Product[]) {
+  const ids = new Set<string>();
+  const slugs = new Set<string>();
+  const categorySlugs = new Set(categories.map(category => category.slug));
+
+  for (const product of catalog) {
+    if (!product.id || ids.has(product.id)) throw new Error("Product catalog contains a missing or duplicate id.");
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(product.slug) || slugs.has(product.slug)) throw new Error("Product catalog contains an invalid or duplicate slug.");
+    if (!Number.isSafeInteger(product.price) || product.price < 1 || product.price > 5_000_000) throw new Error(`Product ${product.slug} has an invalid price.`);
+    if (product.oldPrice !== undefined && (!Number.isSafeInteger(product.oldPrice) || product.oldPrice <= product.price || product.oldPrice > 5_000_000)) throw new Error(`Product ${product.slug} has an invalid sale price.`);
+    if (!product.name.trim() || !product.brand.trim() || !product.description.trim()) throw new Error(`Product ${product.slug} is missing required content.`);
+    if (!categorySlugs.has(product.category) || product.additionalCategories?.some(slug => !categorySlugs.has(slug))) throw new Error(`Product ${product.slug} references an unknown category.`);
+    if (product.image && !product.image.startsWith("/images/products/")) throw new Error(`Product ${product.slug} has an unsupported image path.`);
+
+    ids.add(product.id);
+    slugs.add(product.slug);
+  }
+}
+
+validateCatalog(products);
+
 export const formatPrice = (price: number) => `৳ ${new Intl.NumberFormat("bn-BD").format(price)}`;
 
 

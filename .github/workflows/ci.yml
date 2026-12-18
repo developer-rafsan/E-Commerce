@@ -23,6 +23,9 @@ jobs:
       DIRECT_URL: file:./prisma/ci.db
       AUTH_SECRET: ci-only-isolated-test-secret-never-deploy
       AUTH_TRUST_HOST: "true"
+      COD_ORDERS_ENABLED: "true"
+      CATALOG_APPROVED: "true"
+      SITE_URL: https://sumu-shop.example
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

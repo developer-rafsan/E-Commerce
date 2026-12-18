@@ -1,4 +1,7 @@
-﻿import { products } from "@/data/products";
+import { products } from "@/data/products";
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "SUMU SHOP | সহজ অনলাইন কেনাকাটা", description: "বাংলাদেশে পছন্দের পণ্য খুঁজুন এবং Cash on Delivery-এ অর্ডার করুন।", alternates: { canonical: "/" } };
+
 import { HomeHero } from "@/components/home-hero";
 import { ProductGrid } from "@/components/product-grid";
 import { CategoryRail } from "@/components/category-rail";

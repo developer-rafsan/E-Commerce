@@ -14,6 +14,7 @@ export type CheckoutActionState = {
 };
 
 type CheckoutFields = "name" | "email" | "phone" | "district" | "area" | "address" | "notes";
+type CheckoutOrderItem = { productId: string; productSlug: string; productName: string; unitPrice: number; quantity: number };
 
 function readField(formData: FormData, name: CheckoutFields, maxLength: number) {
   const value = formData.get(name);
@@ -22,6 +23,15 @@ function readField(formData: FormData, name: CheckoutFields, maxLength: number) 
 }
 
 export async function createCodOrder(_state: CheckoutActionState, formData: FormData): Promise<CheckoutActionState> {
+  if (process.env.NODE_ENV === "production" && (process.env.COD_ORDERS_ENABLED !== "true" || process.env.CATALOG_APPROVED !== "true")) {
+    return { error: "অনলাইন অর্ডার সাময়িকভাবে বন্ধ আছে। সহায়তার জন্য কাস্টমার সাপোর্টে যোগাযোগ করুন।" };
+  }
+
+  const rawRequestKey = formData.get("requestKey");
+  if (typeof rawRequestKey !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawRequestKey)) {
+    return { error: "চেকআউটের অনুরোধটি যাচাই করা যায়নি। পৃষ্ঠা রিফ্রেশ করে আবার চেষ্টা করুন।" };
+  }
+
   const name = readField(formData, "name", 100);
   const email = readField(formData, "email", 254).toLowerCase();
   const rawPhone = readField(formData, "phone", 24);
@@ -79,32 +89,60 @@ export async function createCodOrder(_state: CheckoutActionState, formData: Form
 
   const session = await getSession();
   const verifiedUser = session?.user?.id && session.user.emailIsVerified && session.user.email?.toLowerCase() === email ? session.user : null;
-  const order = await prisma.order.create({
-    data: {
-      userId: verifiedUser?.id,
-      email,
-      name,
-      phone,
-      district,
-      area,
-      address,
-      notes: notes || null,
-      subtotal,
-      status: "PLACED",
-      items: { create: orderItems },
-    },
-    include: { items: true },
-  });
+  let order;
+  let created = true;
+  try {
+    order = await prisma.order.create({
+      data: {
+        checkoutKey: rawRequestKey,
+        userId: verifiedUser?.id,
+        email,
+        name,
+        phone,
+        district,
+        area,
+        address,
+        notes: notes || null,
+        subtotal,
+        status: "PLACED",
+        items: { create: orderItems },
+      },
+      include: { items: true },
+    });
+  } catch {
+    // A retry with the same key returns the committed order instead of creating another one.
+    created = false;
+    try {
+      order = await prisma.order.findUnique({ where: { checkoutKey: rawRequestKey }, include: { items: true } });
+    } catch {
+      return { error: "অর্ডারটি সংরক্ষণ করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+    }
+  }
 
+  if (!order || order.email !== email) return { error: "অর্ডারটি সংরক্ষণ করা যায়নি। পৃষ্ঠা রিফ্রেশ করে আবার চেষ্টা করুন।" };
+  const signature = (items: CheckoutOrderItem[]) => items.map(item => `${item.productId}:${item.quantity}`).sort().join("|");
+  const submittedItems: CheckoutOrderItem[] = orderItems;
+  const storedItems: CheckoutOrderItem[] = order.items.map(item => ({
+    productId: item.productId,
+    productSlug: item.productSlug,
+    productName: item.productName,
+    unitPrice: item.unitPrice,
+    quantity: item.quantity,
+  }));
+  if (signature(storedItems) !== signature(submittedItems)) return { error: "চেকআউটের তথ্য বদলে গেছে। পৃষ্ঠা রিফ্রেশ করে আবার চেষ্টা করুন।" };
 
-  const emailSent = await sendOrderConfirmationEmail(order);
+  const emailSent = order.confirmationEmailStatus === "SENT"
+    ? true
+    : created || order.confirmationEmailStatus === "FAILED" || order.confirmationEmailStatus === "PENDING"
+      ? await sendOrderConfirmationEmail(order)
+      : false;
 
   return {
     success: {
       orderId: order.id,
-      subtotal,
-      items: orderItems.map(item => ({ id: item.productId, quantity: item.quantity })),
-      accountOrder: Boolean(verifiedUser),
+      subtotal: order.subtotal,
+      items: storedItems.map(item => ({ id: item.productId, quantity: item.quantity })),
+      accountOrder: Boolean(order.userId && verifiedUser?.id === order.userId),
       emailSent,
     },
   };

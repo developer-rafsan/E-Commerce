@@ -1,4 +1,6 @@
 import Image from "next/image";
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "সব ক্যাটাগরি | SUMU SHOP", description: "SUMU SHOP-এর পণ্য ক্যাটাগরি অনুযায়ী দেখুন।", alternates: { canonical: "/categories" } };
 import Link from "next/link";
 import { LuArrowRight } from "react-icons/lu";
 import { categories, products } from "@/data/products";

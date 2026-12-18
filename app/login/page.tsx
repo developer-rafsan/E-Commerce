@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { FaFacebookF, FaGoogle } from "react-icons/fa6";
@@ -7,7 +7,7 @@ import { getSession, loginProviders, signIn } from "@/auth";
 import { reserveEmailAttempt } from "@/lib/email-rate-limit";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "লগইন | SUMU SHOP" };
+export const metadata: Metadata = { title: "লগইন | SUMU SHOP", robots: { index: false, follow: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
   const session = await getSession();

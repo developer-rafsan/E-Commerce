@@ -12,7 +12,7 @@ export async function reserveEmailAttempt(email: string) {
 
   try {
     return await prisma.$transaction(async (transaction) => {
-      await transaction.orderAttempt.deleteMany({ where: { emailKey, createdAt: { lt: windowStart } } });
+      await transaction.orderAttempt.deleteMany({ where: { createdAt: { lt: windowStart } } });
       const recentAttempts = await transaction.orderAttempt.count({ where: { emailKey, createdAt: { gte: windowStart } } });
       if (recentAttempts >= maxAttempts) return false;
       await transaction.orderAttempt.create({ data: { emailKey } });

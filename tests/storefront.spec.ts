@@ -3,11 +3,15 @@
 const card = '[data-component="product-card"]';
 const category = '[data-component="category-rail"]';
 
-for (const width of [320, 390, 768, 1440]) {
+for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
   test(`responsive storefront at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = [];
+    const cspViolations: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error" && /content security policy|refused to (?:load|execute)/i.test(message.text())) cspViolations.push(message.text());
+    });
     for (const route of ["/", "/shop", "/categories", "/categories/beauty-care", "/product/minimal-table-lamp", "/profile", "/cart", "/favorites", "/checkout", "/brands", "/brands/NOVA%20Home", "/delivery-returns", "/privacy", "/terms"]) {
       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(response?.status(), route).toBe(200);
@@ -15,8 +19,36 @@ for (const width of [320, 390, 768, 1440]) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: route }).toBe(true);
     }
     expect(errors).toEqual([]);
+    expect(cspViolations).toEqual([]);
   });
 }
+
+test("security headers, nonce CSP, and crawler exclusion", async ({ request }) => {
+  const first = await request.get("/shop");
+  const second = await request.get("/shop");
+  const headers = first.headers();
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["strict-transport-security"]).toContain("max-age=31536000");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  const nonce = headers["content-security-policy"].match(/nonce-([^' ]+)/)?.[1];
+  const secondNonce = second.headers()["content-security-policy"].match(/nonce-([^' ]+)/)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(secondNonce).toBeTruthy();
+  expect(secondNonce).not.toBe(nonce);
+  expect(await first.text()).toContain(`nonce="${nonce}"`);
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBeTruthy();
+  expect(await robots.text()).toContain("Disallow: /profile");
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBeTruthy();
+  expect(await sitemap.text()).toContain("/product/minimal-table-lamp");
+  const health = await request.get("/api/health");
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toEqual({ status: "ok" });
+  expect(health.headers()["cache-control"]).toBe("no-store");
+});
 
 test("home sliders and shopping flow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

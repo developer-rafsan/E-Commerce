@@ -1,10 +1,45 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail } from "@/lib/order-confirmation-email";
 
 export type RetryOrderEmailState = { message?: string; sent?: boolean };
+export type CustomerDetailsState = { error?: string; saved?: boolean };
+
+export async function saveCustomerDetails(_state: CustomerDetailsState, formData: FormData): Promise<CustomerDetailsState> {
+  const session = await getSession();
+  const userId = session?.user?.id;
+  if (!userId) return { error: "সেশন শেষ হয়েছে। আবার লগইন করে চেষ্টা করুন।" };
+
+  const read = (name: string, max: number) => {
+    const value = formData.get(name);
+    return typeof value === "string" && value.length <= max ? value.trim().replace(/\u0000/g, "") : "";
+  };
+  const name = read("name", 100);
+  const phone = read("phone", 24).replace(/[\s()-]/g, "");
+  const district = read("district", 100);
+  const area = read("area", 100);
+  const address = read("address", 500);
+  if (name.length < 2 || !/^\+?(?:88)?01[3-9]\d{8}$/.test(phone) || district.length < 2 || area.length < 2 || address.length < 8) {
+    return { error: "নাম, বাংলাদেশি মোবাইল নম্বর এবং সম্পূর্ণ ডেলিভারি ঠিকানা যাচাই করুন।" };
+  }
+
+  try {
+    const result = await prisma.user.updateMany({
+      where: { id: userId },
+      data: { name, phone, district, area, address },
+    });
+    if (!result.count) return { error: "প্রোফাইল তথ্য সংরক্ষণ করা যায়নি। আবার লগইন করে চেষ্টা করুন।" };
+  } catch {
+    return { error: "প্রোফাইল তথ্য সংরক্ষণ করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+  }
+
+  revalidatePath("/profile");
+  revalidatePath("/checkout");
+  return { saved: true };
+}
 
 export async function retryOrderConfirmationEmail(_state: RetryOrderEmailState, formData: FormData): Promise<RetryOrderEmailState> {
   const session = await getSession();

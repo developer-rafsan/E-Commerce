@@ -8,6 +8,7 @@
     "start": "node scripts/next-runner.mjs start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "playwright test",
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
