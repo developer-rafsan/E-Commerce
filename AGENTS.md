@@ -1,3 +1,12 @@
+# SUMU SHOP repository notes
+
+- Read `AGENT.md` for the product, design, and code conventions before changing application code.
+- The catalog is illustrative. Do not claim stock, delivery coverage, promotions, or policy terms that have not been supplied by the owner.
+- Preserve both production order gates; do not enable real COD orders or indexing without owner approval of the real catalog and operating policies.
+- Keep customer/order mutations in authenticated server code, validate every submitted field, and verify order ownership in the database query.
+- Apply additive Prisma migrations and document operational effects. Never commit `.env.local`, credentials, customer records, SQLite databases, generated clients, or planning artifacts.
+- Keep the nonce CSP propagation and its browser coverage in place. Read the installed Next.js docs in `node_modules/next/dist/docs/` before changing Next.js APIs.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

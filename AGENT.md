@@ -43,3 +43,11 @@
 - Keep contact destinations centralized in configuration and visibly mark placeholders.
 - Do not claim the frontend is production-ready until real catalog, policies, secure order API, and operational setup are supplied.
 
+## Current production constraints
+- `data/products.ts` is a validated illustrative catalog; stock, SKU/variants, product CRUD, and admin order management are not implemented.
+- Production COD creation requires both `CATALOG_APPROVED=true` and `COD_ORDERS_ENABLED=true`. Keep both disabled until the owner has approved real catalog data, fulfillment, contact channels, and policies.
+- Customer delivery details are persisted on the authenticated Prisma `User` record. Keep account/profile mutations session-bound and validate on the server.
+- Checkout uses a per-page UUID request key and a unique Prisma index for idempotency. Do not remove the key or trust client prices, availability, delivery charges, or order totals.
+- A nonce-based CSP is enforced in `proxy.ts`. The root layout reads request headers to allow Next.js to attach the nonce to scripts, which opts application routes into dynamic rendering. Check `SECURITY.md` before changing this behavior.
+- Review `ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `TESTING.md`, `DEPLOYMENT.md`, and `REVIEW.md` for implemented behavior and launch blockers.
+

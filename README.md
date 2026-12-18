@@ -1,73 +1,83 @@
-﻿# SUMU SHOP
+# SUMU SHOP
 
-Bangladesh-focused, Bangla-first ecommerce storefront built with Next.js. The UI supports product discovery, categories and brands, favorites, a cart, and Cash on Delivery checkout. Customers can also contact the shop via Messenger or WhatsApp. Direct online payment is intentionally not included.
+Bangladesh-focused storefront built with Next.js App Router, TypeScript, Tailwind CSS, Swiper, Auth.js, Prisma, and SQLite/libSQL. Customers can browse the illustrative catalog, save favorites, use a cart, and place Cash on Delivery orders. Online payments are not implemented.
 
-## Stack
+## Local setup
 
-- Next.js App Router + TypeScript
-- Tailwind CSS
-- Swiper.js
-- React Icons
-
-## Run locally
-
-```bash
-npm install
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+npx auth secret
+npm run db:migrate
 npm run dev
 ```
 
-The development and production servers use port `4001`. Open http://localhost:4001.
+The development and production server scripts use port `4001`: <http://localhost:4001>. Keep `.env.local` private. The checked-in `.env.example` contains placeholders only.
 
-## Project files
+## Main routes
 
-- `AGENT.md` — project conventions, BEM/Tailwind, design, and security rules.
-- `SUMU-SHOP-PLANNING/` — product plan, design brief, security plan, and Figma handoff.
-- `app/` — routes and global layout.
-- `components/` — shared storefront and interaction components.
-- `data/` — illustrative catalog data.
+- `/` — home and product discovery
+- `/shop`, `/categories`, `/categories/[slug]`, `/brands`, `/brands/[name]` — catalog browsing
+- `/product/[slug]` — product detail and contact links
+- `/cart`, `/favorites`, `/checkout` — local cart and guest COD checkout
+- `/login`, `/profile` — OAuth/email sign-in and customer account
+- `/api/auth/[...nextauth]` — Auth.js endpoints
+- `/api/health` — minimal database readiness check
+- `/robots.txt`, `/sitemap.xml` — crawler metadata
 
-## Pages
+## Current data and business behavior
 
-Home, shop listing, categories, brands, product details, favorites, cart, and COD checkout. Messenger/WhatsApp destinations and product catalog are sample configuration and must be replaced with real shop details.
+`data/products.ts` is a validated, illustrative 14-item catalog. Categories and brands also live in source code. The database stores Auth.js users/accounts, saved customer delivery details, rate-limit attempts, COD orders, and immutable order-item snapshots. Order prices are recalculated from the server catalog; browser totals are not trusted. A unique checkout request key prevents retries from creating duplicate orders. Order confirmation email failure does not remove a committed order.
 
-## Orders, accounts, and security
+Guests can order without signing in. An authenticated customer can see orders placed under their verified email. Customer delivery details are saved to the account and prefilled at checkout. Cart and favorites are browser-local convenience data and are not synchronized between devices.
 
-Guests can place a Cash on Delivery order immediately. Checkout calculates prices on the server and saves the order and item quantities before attempting the confirmation email. Guests see their receipt even if the email provider rejects delivery. A verified login with the same email links eligible guest orders to the customer profile. Production order submissions and email sign-in requests are rate limited.
+The live catalog, stock counts, SKU/variants, product administration, order administration, delivery charge rules, and admin roles are not implemented. The privacy, delivery/returns, and terms pages are placeholders. Do not treat this repository as ready to accept real customer orders until those operational requirements and the real product data are implemented and approved.
 
-Local SQLite is configured at `prisma/sumu-shop.db`; run `npm run db:migrate` to create or update it. The Resend API key and sender live in `.env.local`. The current Resend onboarding sender can only deliver to an allowed/verified address; verify a shop domain in Resend before sending sign-in links to customers. SQLite is for this local development setup; select durable managed storage before deploying to an ephemeral/serverless host. Never commit OAuth, Resend, database credentials, customer personal data, or order details. Never collect card, wallet, PIN, or OTP information.
+## Production safety gates
 
-## Design reference
+`CATALOG_APPROVED` and `COD_ORDERS_ENABLED` default to `false` in `.env.example`. In production, order submission is rejected unless both are explicitly set to `true`. The root metadata is non-indexable while the catalog is unapproved; `robots.txt` disallows crawling and the sitemap is empty. Set these flags only after the real catalog, price/stock process, contact details, customer policies, and order-handling process have been confirmed.
 
-[SUMU SHOP desktop Figma](https://www.figma.com/design/WStrRjjmAntWT0LYxWUwmu)
+The configured WhatsApp number in `lib/site-config.ts` is still a placeholder, so WhatsApp links remain hidden. Replace it with the shop's verified number before launch. The Messenger and Facebook page URLs use the supplied page ID.
 
-## Typography
+## Environment variables
 
-Self-hosted Manrope Variable (Latin) and Hind Siliguri (Bangla) fonts are bundled through Fontsource. The CSS font stack lets Bangla glyphs fall back to Hind Siliguri while Latin text uses Manrope.
+| Variable | Purpose |
+| --- | --- |
+| `AUTH_SECRET` | Auth.js session and email-rate-limit HMAC secret |
+| `AUTH_URL` | Public application origin used by Auth.js |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Optional Google OAuth provider |
+| `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` | Optional Facebook OAuth provider |
+| `AUTH_RESEND_KEY`, `AUTH_RESEND_FROM` | Passwordless email sign-in delivery |
+| `RESEND_API_KEY`, `RESEND_FROM` | Order confirmation email delivery; falls back to the Auth.js Resend settings |
+| `DATABASE_URL` | Prisma runtime database URL; local default is SQLite |
+| `DIRECT_URL` | Prisma migration connection URL |
+| `SITE_URL` | Absolute canonical site origin used by metadata and sitemap |
+| `CATALOG_APPROVED` | Owner confirmation that live catalog content is approved |
+| `COD_ORDERS_ENABLED` | Owner-controlled production switch for COD order submission |
 
-## Quality checks and CI
+Configure a verified sender domain in Resend before sending to real customers. Google/Facebook callback URLs must use the deployed HTTPS domain. Facebook profile email is not treated as verified by this app; guest orders are linked to an account only after the app has verified the email.
+
+## Quality checks
 
 ```bash
-npm ci
 npm run lint
-npm run build
 npm run typecheck
-npm run db:generate
-npx playwright install chromium
-npm run test:e2e
+npm test
+npm run build
+npm audit --omit=dev
 ```
 
-The browser suite starts the production build on port 4001 and covers responsive routes and shopping interactions. GitHub Actions runs the checks on pushes and pull requests to main and publishes the Playwright report. Hosting deployment can be configured once a deployment target is selected.
+`npm test` runs the Playwright browser suite. It covers eight viewport widths (320, 375, 390, 430, 768, 1024, 1280, and 1440 pixels), route loading, horizontal overflow, CSP/security headers, crawler routes, sliders, search, favorites, cart, guest checkout, and order receipt. Browser tests need Chromium; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if Playwright's managed browser is unavailable.
 
-## Social login
+## Documentation
 
-Authentication uses Auth.js with encrypted JWT sessions. Customers can sign in with Google, Facebook, or a one-time email link after the database and Resend sender are configured. Google/Facebook supply the name and profile picture when available. Checkout supplies delivery details. The database persists accounts, verified email tokens, COD orders, and order item snapshots.
-
-1. Copy `.env.example` to `.env.local` and generate a unique `AUTH_SECRET` (e.g. `npx auth secret`).
-2. Set `AUTH_URL` to the storefront origin. Register Google OAuth credentials and add `http://localhost:4001/api/auth/callback/google` as a redirect URI for local testing.
-3. Configure Facebook Login credentials and register the callback `https://YOUR-DOMAIN/api/auth/callback/facebook` on your HTTPS domain. For localhost testing use a dedicated Facebook development app, or an HTTPS development URL. Configure its privacy policy and applicable app settings.
-4. For local email login, fill `AUTH_RESEND_KEY` and `AUTH_RESEND_FROM`. The local SQLite database is already configured. Fill `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`, and `AUTH_FACEBOOK_SECRET` if those social providers are needed, then restart the app. Unconfigured providers are disabled.
-
-Visit `/login`, enter an email address, and open its one-time verification link. Auth.js creates accounts on first verified login; existing accounts with the same verified address are signed in. Logout clears the application session. Never commit real OAuth credentials, Resend keys, database URLs, or the generated secret. Google and Facebook identities are kept separate until verified account linking is implemented.
-
-- [Auth.js Google provider](https://authjs.dev/getting-started/providers/google)
-- [Auth.js Facebook provider](https://authjs.dev/getting-started/providers/facebook)
+- `AGENT.md` — project conventions
+- `AGENTS.md` — repository agent notes and generated Next.js rules
+- `ARCHITECTURE.md` — application and data-flow overview
+- `API.md` — route handlers and Server Actions
+- `SECURITY.md` — controls, assumptions, and remaining security work
+- `TESTING.md` — local and CI validation
+- `DEPLOYMENT.md` — production setup and launch gates
+- `CHANGELOG.md` — project changes
+- `REVIEW.md` — severity-ranked audit, implemented fixes, validation, and remaining actions
+- `SUMU-SHOP-PLANNING/` — local design/planning artifacts; intentionally excluded from Git
