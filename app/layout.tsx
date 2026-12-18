@@ -11,6 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="bn"><body><StoreProvider><Header />{children}<Footer /><BackToTop /></StoreProvider></body></html>;
+  return (
+    <html lang="bn" suppressHydrationWarning>
+      <body suppressHydrationWarning>
+        <StoreProvider><Header />{children}<Footer /><BackToTop /></StoreProvider>
+      </body>
+    </html>
+  );
 }
 
