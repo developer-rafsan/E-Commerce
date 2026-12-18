@@ -1,6 +1,8 @@
 ﻿import { notFound } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout-form";
 import { products } from "@/data/products";
+import { getSession } from "@/auth";
+export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage({
   searchParams,
@@ -13,5 +15,6 @@ export default async function CheckoutPage({
     notFound();
   }
 
-  return <CheckoutForm key={product ?? "cart"} directProductSlug={product} />;
+  const session = await getSession();
+  return <CheckoutForm key={product ?? "cart"} directProductSlug={product} defaultEmail={session?.user?.email ?? ""} />;
 }

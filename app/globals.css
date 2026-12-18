@@ -20,6 +20,14 @@
 
 :root { --brand: #167A3C; --brand-light: #e5efe9; --accent: #e85f4a; --canvas: #f7f8f5; }
 * { box-sizing: border-box; }
+@keyframes sumu-preloader-word { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.site-preloader { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: var(--canvas); opacity: 1; visibility: visible; transition: opacity 260ms ease, visibility 260ms ease; }
+@media (scripting: none) { .site-preloader { display: none; } }
+.site-preloader--hidden { pointer-events: none; opacity: 0; visibility: hidden; }
+.site-preloader__logo { display: inline-flex; align-items: center; gap: 4px; animation: sumu-preloader-word 420ms ease-out both; }
+.site-preloader__badge { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 8px; background: #dc2626; color: #fff; font-family: "Manrope Variable", sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -.06em; line-height: 1; }
+.site-preloader__letters { color: #171717; font-family: "Manrope Variable", sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -.055em; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .site-preloader, .site-preloader__logo { animation: none; transition: none; } }
 html { scroll-behavior: smooth; }
 html { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }

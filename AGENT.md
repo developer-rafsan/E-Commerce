@@ -30,7 +30,7 @@
 - Never commit secrets, credentials, customer personal data, or real order details.
 - Validate user input. Render customer content as text; do not use unsafe HTML injection.
 - Do not collect card, wallet, PIN, or OTP data. No direct-payment gateway in the initial scope.
-- Keep customer details out of URLs and logs. A real order flow requires a secure server endpoint, rate limiting, authorization controls for admin surfaces, retention rules, and a privacy notice before launch.
+- Keep customer details out of URLs and logs. COD checkout stores validated server-priced order snapshots; guest orders remain inaccessible until the order email is verified and associated with that account. Keep rate limits, ownership checks, retention cleanup, and privacy notice requirements in place before launch. Protect any future order-management/admin routes with explicit authorization.
 - Treat browser storage as convenience only; never trust cart totals, stock, or order state from the client. Recalculate and validate on a server when backend work is introduced.
 - Use environment variables for future external service credentials; never expose server secrets through `NEXT_PUBLIC_*` variables.
 - Use `rel="noopener noreferrer"` for external new-window links.

@@ -13,12 +13,29 @@ if (!command || !["dev", "build", "start"].includes(command)) {
 const env = { ...process.env };
 const nextArgs = [require.resolve("next/dist/bin/next"), command];
 
+if (command === "dev" || command === "start") {
+  env.PORT = "4001";
+  const filteredArgs = [];
+
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === "--port" || args[index] === "-p") {
+      index += 1;
+      continue;
+    }
+
+    if (args[index].startsWith("--port=")) continue;
+    filteredArgs.push(args[index]);
+  }
+
+  nextArgs.push(...filteredArgs, "--port", "4001");
+} else {
+  nextArgs.push(...args);
+}
+
 if (process.platform === "win32") {
   env.NEXT_TEST_WASM_DIR ??= path.dirname(require.resolve("@next/swc-wasm-nodejs"));
   if (command !== "start") nextArgs.push("--webpack");
 }
-
-nextArgs.push(...args);
 
 const next = spawn(process.execPath, nextArgs, { stdio: "inherit", env });
 next.on("error", (error) => {

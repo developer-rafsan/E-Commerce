@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { products } from "@/data/products";
 
 type StoreState = {
+  deductOrder: (items: { id: string; quantity: number }[]) => void;
+  ready: boolean;
   cart: Record<string, number>;
   favorites: string[];
   cartDrawerOpen: boolean;
@@ -72,6 +74,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return next;
     }),
     clearCart: () => setCart({}),
+    deductOrder: (items: { id: string; quantity: number }[]) => setCart(current => {
+      const next = { ...current };
+      for (const { id, quantity } of items) {
+        const remaining = (next[id] ?? 0) - quantity;
+        if (remaining > 0) next[id] = remaining;
+        else delete next[id];
+      }
+      return next;
+    }),
     toggleFavorite: (id: string) => {
       if (!productIds.has(id)) return;
       setFavorites(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
@@ -89,7 +100,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
   }), []);
 
-  const value = useMemo(() => ({ cart, favorites, cartDrawerOpen, ...actions }), [cart, favorites, cartDrawerOpen, actions]);
+  const value = useMemo(() => ({ ready, cart, favorites, cartDrawerOpen, ...actions }), [ready, cart, favorites, cartDrawerOpen, actions]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

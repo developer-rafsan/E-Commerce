@@ -49,12 +49,11 @@ test("home sliders and shopping flow", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.goto("/profile");
-  await page.getByRole("button", { name: /আমার কার্ট/ }).click();
-  await expect(page.getByRole("tab", { name: "আমার কার্ট" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "পছন্দের তালিকা" }).click();
-  await expect(page.getByRole("tabpanel").locator(card)).toHaveCount(1);
-  await page.getByRole("tab", { name: "ব্যক্তিগত তথ্য" }).click();
-  await expect(page.getByLabel("পূর্ণ নাম")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('[data-component="profile-page"]')).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "SUMU SHOP-এ লগইন" })).toBeVisible();
+  await page.goto("/favorites");
+  await expect(page.locator(card)).toHaveCount(1);
 
   await page.goto("/shop");
   const search = page.getByRole("searchbox");
@@ -64,11 +63,15 @@ test("home sliders and shopping flow", async ({ page }) => {
   await expect(page.locator(card)).not.toHaveCount(0);
   await page.locator(card).first().getByRole("link", { name: "অর্ডার করুন" }).click();
   await expect(page).toHaveURL(/checkout\?product=/);
+  const cartBeforeOrder = await page.evaluate(() => localStorage.getItem("sumu-cart-v1"));
   await page.locator('input[name="name"]').fill("Demo Customer");
+  await page.locator('input[name="email"]').fill("checkout@example.invalid");
   await page.locator('input[name="phone"]').fill("01700000000");
   await page.locator('input[name="district"]').fill("Dhaka");
   await page.locator('input[name="area"]').fill("Mirpur");
   await page.locator('textarea[name="address"]').fill("Demo address, Mirpur");
-  await page.getByRole("button", { name: "ডেমো অর্ডার নিশ্চিত করুন" }).click();
-  await expect(page.getByRole("heading", { name: "ডেমো অর্ডার সম্পন্ন" })).toBeVisible();
+  await page.getByRole("button", { name: "অর্ডার করুন", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "অর্ডার নেওয়া হয়েছে" })).toBeVisible();
+  await page.goto("/cart");
+  expect(await page.evaluate(() => localStorage.getItem("sumu-cart-v1"))).toBe(cartBeforeOrder);
 });
