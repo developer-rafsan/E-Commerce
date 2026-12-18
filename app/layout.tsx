@@ -4,6 +4,7 @@ import { StoreProvider } from "@/components/store-provider";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { BackToTop } from "@/components/back-to-top";
+import { MobileNavigation } from "@/components/mobile-navigation";
 
 export const metadata: Metadata = {
   title: "SUMU SHOP | সহজ অনলাইন কেনাকাটা",
@@ -14,7 +15,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="bn" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <StoreProvider><Header />{children}<Footer /><BackToTop /></StoreProvider>
+        <StoreProvider>
+          <Header />
+          {children}
+          <Footer />
+          <div aria-hidden="true" className="h-[calc(8rem+env(safe-area-inset-bottom))] sm:hidden" />
+          <BackToTop />
+          <MobileNavigation />
+        </StoreProvider>
       </body>
     </html>
   );

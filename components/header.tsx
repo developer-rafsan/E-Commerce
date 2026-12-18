@@ -12,7 +12,7 @@ export function Header() {
       <HeaderMain
         logo={<BrandMark />}
         search={<HeaderSearch />}
-        actions={<><HeaderFavorites /><HeaderCart /></>}
+        actions={<><div className="hidden sm:block"><HeaderFavorites /></div><HeaderCart /></>}
       />
     </header>
   );
