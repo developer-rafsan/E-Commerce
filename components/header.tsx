@@ -3,6 +3,7 @@ import { HeaderMain } from "@/components/header/header-main";
 import { HeaderSearch } from "@/components/header/header-search";
 import { HeaderFavorites } from "@/components/header/header-favorites";
 import { HeaderCart } from "@/components/header/header-cart";
+import { HeaderProfile } from "@/components/header/header-profile";
 import { BrandMark } from "@/components/brand-mark";
 
 export function Header() {
@@ -12,7 +13,7 @@ export function Header() {
       <HeaderMain
         logo={<BrandMark />}
         search={<HeaderSearch />}
-        actions={<><div className="hidden sm:block"><HeaderFavorites /></div><HeaderCart /></>}
+        actions={<><HeaderProfile /><div className="hidden sm:block"><HeaderFavorites /></div><HeaderCart /></>}
       />
     </header>
   );

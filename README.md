@@ -41,3 +41,16 @@ The checkout currently demonstrates client-side COD form behavior only; it does 
 ## Typography
 
 Self-hosted Manrope Variable (Latin) and Hind Siliguri (Bangla) fonts are bundled through Fontsource. The CSS font stack lets Bangla glyphs fall back to Hind Siliguri while Latin text uses Manrope.
+
+## Quality checks and CI
+
+```bash
+npm ci
+npm run lint
+npm run build
+npm run typecheck
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite starts the production build on port 3100 and covers responsive routes and shopping interactions. GitHub Actions runs the checks on pushes and pull requests to main and publishes the Playwright report. Hosting deployment can be configured once a deployment target is selected.

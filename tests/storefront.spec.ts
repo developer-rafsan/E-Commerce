@@ -1,0 +1,74 @@
+﻿import { expect, test } from "@playwright/test";
+
+const card = '[data-component="product-card"]';
+const category = '[data-component="category-rail"]';
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`responsive storefront at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    for (const route of ["/", "/shop", "/categories", "/categories/beauty-care", "/product/minimal-table-lamp", "/profile", "/cart", "/favorites", "/checkout", "/brands", "/brands/NOVA%20Home", "/delivery-returns", "/privacy", "/terms"]) {
+      const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), route).toBe(200);
+      await expect(page.locator("main")).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: route }).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("home sliders and shopping flow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const categorySlider = page.locator(category + " .swiper");
+  await expect(categorySlider).toHaveClass(/swiper-initialized/);
+  await categorySlider.locator(".swiper-pagination-bullet").nth(1).click();
+  await expect(categorySlider.locator(".swiper-pagination-bullet-active")).toHaveCount(1);
+  await expect(categorySlider.locator(".swiper-pagination-bullet").nth(1)).toHaveClass(/swiper-pagination-bullet-active/);
+  const popular = page.locator('[data-component="product-rail"]');
+  await expect(popular.locator(".swiper")).toHaveClass(/swiper-initialized/);
+  await popular.getByRole("button", { name: "পরের পণ্য" }).click();
+  await expect(popular.locator(".swiper-pagination-bullet").nth(1)).toHaveClass(/swiper-pagination-bullet-active/);
+  const discover = page.locator('[data-component="discover-rail"]');
+  await discover.getByRole("button", { name: "পরের সংগ্রহ" }).click();
+  await expect(discover.locator(".swiper-pagination-bullet").nth(1)).toHaveClass(/swiper-pagination-bullet-active/);
+  await expect(page.locator('[data-component="home-hero"] .swiper')).toHaveClass(/swiper-initialized/);
+
+  await page.goto("/shop");
+  const first = page.locator(card).first();
+  await first.getByRole("button", { name: /কার্টে যোগ করুন/ }).click();
+  const cart = page.locator('[data-component="site-header__cart"]');
+  await expect(cart).toHaveAttribute("aria-label", /1 টি পণ্য/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await first.locator('[data-component="product-card__favorite"]').click();
+  await expect(first.locator('[data-component="product-card__favorite"]')).toHaveAttribute("aria-pressed", "true");
+  await cart.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto("/profile");
+  await page.getByRole("button", { name: /আমার কার্ট/ }).click();
+  await expect(page.getByRole("tab", { name: "আমার কার্ট" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "পছন্দের তালিকা" }).click();
+  await expect(page.getByRole("tabpanel").locator(card)).toHaveCount(1);
+  await page.getByRole("tab", { name: "ব্যক্তিগত তথ্য" }).click();
+  await expect(page.getByLabel("পূর্ণ নাম")).toBeVisible();
+
+  await page.goto("/shop");
+  const search = page.getByRole("searchbox");
+  await search.fill("কিচেন");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/q=/);
+  await expect(page.locator(card)).not.toHaveCount(0);
+  await page.locator(card).first().getByRole("link", { name: "অর্ডার করুন" }).click();
+  await expect(page).toHaveURL(/checkout\?product=/);
+  await page.locator('input[name="name"]').fill("Demo Customer");
+  await page.locator('input[name="phone"]').fill("01700000000");
+  await page.locator('input[name="district"]').fill("Dhaka");
+  await page.locator('input[name="area"]').fill("Mirpur");
+  await page.locator('textarea[name="address"]').fill("Demo address, Mirpur");
+  await page.getByRole("button", { name: "ডেমো অর্ডার নিশ্চিত করুন" }).click();
+  await expect(page.getByRole("heading", { name: "ডেমো অর্ডার সম্পন্ন" })).toBeVisible();
+});

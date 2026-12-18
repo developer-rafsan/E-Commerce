@@ -1,0 +1,55 @@
+﻿name: Storefront CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build -- --webpack
+      - run: npm run typecheck
+      - run: npx playwright install chromium --with-deps
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Package verified production build
+        if: success() && github.event_name == 'push'
+        uses: actions/upload-artifact@v5
+        with:
+          name: sumu-shop-production
+          include-hidden-files: true
+          path: |
+            .next/
+            !.next/cache/**
+            !.next/dev/**
+            public/
+            package.json
+            package-lock.json
+            next.config.ts
+            scripts/next-runner.mjs
+          retention-days: 14

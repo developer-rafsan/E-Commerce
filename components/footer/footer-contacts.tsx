@@ -27,16 +27,16 @@ const contactOptions = [
 
 export function FooterContacts() {
   return (
-    <div data-component="site-footer__contacts" className="grid gap-3 md:grid-cols-3 md:gap-5">
+    <div data-component="site-footer__contacts" className="grid gap-2 rounded-xl border border-white/10 bg-white/[0.035] p-2 md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/10 md:p-3">
       {contactOptions.map(({ icon: Icon, title, detail, href, external }) => (
         <a
           key={title}
           href={href}
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
-          className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.055] px-4 py-4 transition hover:bg-white/10 lg:gap-4 lg:px-6 lg:py-6"
+          className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-3 transition hover:bg-white/5 lg:gap-4 lg:px-5"
         >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#8bd5a3]">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#8bd5a3]/10 text-[#8bd5a3]">
             <Icon size={25} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <span className="min-w-0">

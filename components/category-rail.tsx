@@ -23,7 +23,7 @@ const categoryImages: Record<string, string> = {
 
 export function CategoryRail() {
   return (
-    <section data-component="category-rail" className="bg-[#eff3fa] py-8 sm:py-10">
+    <section data-component="category-rail" className="py-8 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 text-center">
           <div className="flex items-center justify-center gap-3">

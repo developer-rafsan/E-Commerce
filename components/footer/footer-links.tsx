@@ -14,11 +14,10 @@ export function FooterLinks() {
   return (
     <nav aria-label="দরকারি লিংকসমূহ" data-component="site-footer__links">
       <h2 className="text-lg font-bold text-white">দরকারি লিংকসমূহ</h2>
-      <span aria-hidden="true" className="mt-3 block h-0.5 w-10 bg-[#8bd5a3]" />
-      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4">
+      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1">
         {footerLinks.map(link => (
           <li key={link.href}>
-            <Link href={link.href} className="flex items-center gap-1.5 text-sm text-[#e1e3eb] transition hover:text-white">
+            <Link href={link.href} className="flex min-h-10 items-center gap-1.5 text-sm text-[#e1e3eb] transition hover:text-white">
               <LuChevronRight size={15} className="shrink-0 text-[#8bd5a3]" aria-hidden="true" />
               {link.label}
             </Link>

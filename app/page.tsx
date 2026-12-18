@@ -13,12 +13,8 @@ export default function HomePage() {
       <HomeHero />
       <CategoryRail />
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <section className="py-12 sm:py-16">
-          <SectionHeading title="জনপ্রিয় পণ্য" subtitle="আপনার পছন্দের কিছু পণ্য দেখে নিন" />
-          <ProductGrid products={products.slice(0, 8)} />
-        </section>
+        <ProductRail title="জনপ্রিয় পণ্য" subtitle="আপনার পছন্দের কিছু পণ্য দেখে নিন" products={products.slice(0, 8)} />
         <OfferBanner />
-        <ProductRail products={products} />
       </div>
       <DiscoverRail />
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { useRef } from "react";
 import type { Swiper as SwiperInstance } from "swiper";
 import { A11y, Keyboard, Pagination } from "swiper/modules";
@@ -11,64 +11,65 @@ import "swiper/css";
 import "swiper/css/pagination";
 
 const collections = [
-  { title: "পছন্দের সব পণ্য", image: "/images/hero/everyday.webp", href: "/shop", color: "from-[#3e281c]/90" },
-  { title: "সুন্দর ঘর ও জীবন", image: "/images/hero/home.webp", href: "/categories/home-living", color: "from-[#37452c]/90" },
-  { title: "বিশেষ অফার", image: "/images/hero/offer.webp", href: "/shop?sort=offers", color: "from-[#740404]/90" },
-  { title: "বিউটি ও কেয়ার", image: "/images/hero/beauty.webp", href: "/categories/beauty-care", color: "from-[#744944]/90" },
-  { title: "দরকারি গ্যাজেট", image: "/images/categories/gadgets.webp", href: "/categories/gadgets", color: "from-[#344859]/90" },
-  { title: "রান্নাঘরের পছন্দ", image: "/images/categories/kitchen.webp", href: "/categories/kitchen", color: "from-[#594032]/90" },
+  { title: "পছন্দের সব পণ্য", image: "/images/hero/everyday.webp", href: "/shop" },
+  { title: "সুন্দর ঘর ও জীবন", image: "/images/hero/home.webp", href: "/categories/home-living" },
+  { title: "বিশেষ অফার", image: "/images/hero/offer.webp", href: "/shop?sort=offers" },
+  { title: "বিউটি ও কেয়ার", image: "/images/hero/beauty.webp", href: "/categories/beauty-care" },
+  { title: "দরকারি গ্যাজেট", image: "/images/categories/gadgets.webp", href: "/categories/gadgets" },
+  { title: "রান্নাঘরের পছন্দ", image: "/images/categories/kitchen.webp", href: "/categories/kitchen" },
 ];
 
 export function DiscoverRail() {
   const swiper = useRef<SwiperInstance | null>(null);
 
   return (
-    <section data-component="discover-rail" className="bg-[#eff3fa] px-4 py-8 sm:px-8 sm:py-11">
-      <div className="mb-6 text-center">
-        <div className="flex items-center justify-center gap-3">
-          <span aria-hidden="true" className="h-px w-8 bg-[#167A3C]/45 sm:w-10" />
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">আরও জানুন</h2>
-          <span aria-hidden="true" className="h-px w-8 bg-[#167A3C]/45 sm:w-10" />
+    <section data-component="discover-rail" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-5 flex items-end justify-between gap-3 sm:mb-6">
+        <div>
+          <h2 className="text-2xl font-extrabold text-[#167A3C] sm:text-3xl">আরও জানুন</h2>
+          <p className="mt-1 text-sm text-gray-500">আপনার পছন্দের সংগ্রহগুলো ঘুরে দেখুন</p>
         </div>
-        <p className="mt-2 text-sm text-gray-600">আপনার পছন্দের সংগ্রহগুলো ঘুরে দেখুন</p>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={() => swiper.current?.slidePrev()} aria-label="আগের সংগ্রহ" className="flex size-10 items-center justify-center rounded-full border border-[#e3e8e2] bg-white text-[#167A3C] sm:size-11">
+            <LuChevronLeft size={22} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => swiper.current?.slideNext()} aria-label="পরের সংগ্রহ" className="flex size-10 items-center justify-center rounded-full border border-[#e3e8e2] bg-white text-[#167A3C] sm:size-11">
+            <LuChevronRight size={22} aria-hidden="true" />
+          </button>
+        </div>
       </div>
-
-      <div className="relative mx-auto max-w-[1800px]">
-        <Swiper
-          modules={[A11y, Keyboard, Pagination]}
-          onSwiper={instance => { swiper.current = instance; }}
-          slidesPerView={1.25}
-          spaceBetween={12}
-          breakpoints={{
-            480: { slidesPerView: 2.2 },
-            768: { slidesPerView: 3 },
-            1100: { slidesPerView: 4 },
-            1440: { slidesPerView: 5.2 },
-          }}
-          rewind
-          keyboard={{ enabled: true, onlyInViewport: true }}
-          pagination={{ clickable: true }}
-          className="w-full !pb-8 [--swiper-pagination-bottom:3px] [&:not(.swiper-initialized)_.swiper-slide]:mr-3 [&:not(.swiper-initialized)_.swiper-slide]:w-[78%] min-[480px]:[&:not(.swiper-initialized)_.swiper-slide]:w-[43%] md:[&:not(.swiper-initialized)_.swiper-slide]:w-[32%] min-[1100px]:[&:not(.swiper-initialized)_.swiper-slide]:w-[24%] min-[1440px]:[&:not(.swiper-initialized)_.swiper-slide]:w-[19%]"
-          aria-label="আরও পণ্য ও সংগ্রহ"
-        >
-          {collections.map(collection => (
-            <SwiperSlide key={collection.href}>
-              <Link href={collection.href} data-component="discover-rail__banner" className="relative isolate flex aspect-[2/1] items-end overflow-hidden rounded-xl bg-[#e7e1da] p-4 sm:p-5">
-                <Image src={collection.image} alt="" fill sizes="(min-width: 1440px) 20vw, (min-width: 1100px) 25vw, (min-width: 768px) 33vw, 80vw" className="object-cover object-center" />
-                <span aria-hidden="true" className={`absolute inset-0 bg-gradient-to-r ${collection.color} via-black/20 to-transparent`} />
-                <span className="relative max-w-[85%] text-base font-bold leading-tight text-white sm:text-lg">{collection.title}</span>
-              </Link>
-            </SwiperSlide>
-          ))}
-        </Swiper>
-
-        <button type="button" onClick={() => swiper.current?.slidePrev()} aria-label="আগের সংগ্রহ" className="absolute -left-3 top-[40%] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:-left-4">
-          <LuChevronLeft size={21} />
-        </button>
-        <button type="button" onClick={() => swiper.current?.slideNext()} aria-label="পরের সংগ্রহ" className="absolute -right-3 top-[40%] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:-right-4">
-          <LuChevronRight size={21} />
-        </button>
-      </div>
+      <Swiper
+        modules={[A11y, Keyboard, Pagination]}
+        onSwiper={instance => { swiper.current = instance; }}
+        slidesPerView={1.25}
+        spaceBetween={12}
+        breakpoints={{
+          480: { slidesPerView: 2, spaceBetween: 12 },
+          768: { slidesPerView: 3, spaceBetween: 16 },
+          1024: { slidesPerView: 4, spaceBetween: 20 },
+        }}
+        rewind
+        keyboard={{ enabled: true, onlyInViewport: true }}
+        pagination={{ clickable: true }}
+        className="w-full !pb-8 [--swiper-pagination-bottom:3px] [&:not(.swiper-initialized)_.swiper-slide]:mr-3 [&:not(.swiper-initialized)_.swiper-slide]:w-[calc((100%_-_3px)/1.25)] min-[480px]:[&:not(.swiper-initialized)_.swiper-slide]:w-[calc((100%_-_12px)/2)] md:[&:not(.swiper-initialized)_.swiper-slide]:mr-4 md:[&:not(.swiper-initialized)_.swiper-slide]:w-[calc((100%_-_32px)/3)] lg:[&:not(.swiper-initialized)_.swiper-slide]:mr-5 lg:[&:not(.swiper-initialized)_.swiper-slide]:w-[calc((100%_-_60px)/4)]"
+        aria-label="আরও পণ্য ও সংগ্রহ"
+      >
+        {collections.map(collection => (
+          <SwiperSlide key={collection.href} className="!h-auto">
+            <Link href={collection.href} data-component="discover-rail__banner" className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e3e8e2] bg-white">
+              <div className="relative aspect-[4/3] overflow-hidden bg-[#e7e1da]">
+                <Image src={collection.image} alt="" fill sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 480px) 50vw, 80vw" className="object-cover object-[70%_center] transition-transform duration-300 motion-safe:group-hover:scale-105" />
+              </div>
+              <div className="flex flex-1 items-center justify-between gap-3 p-4">
+                <h3 className="text-base font-bold text-gray-900 sm:text-lg">{collection.title}</h3>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8f2eb] text-[#167A3C] group-hover:bg-[#167A3C] group-hover:text-white">
+                  <LuArrowRight size={18} aria-hidden="true" />
+                </span>
+              </div>
+            </Link>
+          </SwiperSlide>
+        ))}
+      </Swiper>
     </section>
   );
 }
