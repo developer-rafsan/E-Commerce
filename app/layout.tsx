@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Header />
           {children}
           <Footer />
-          <div aria-hidden="true" className="h-[calc(8rem+env(safe-area-inset-bottom))] sm:hidden" />
+          <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))] sm:hidden" />
           <BackToTop />
           <MobileNavigation />
         </StoreProvider>

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { LuShoppingBag, LuShoppingCart } from "react-icons/lu";
+import { LuShoppingBag } from "react-icons/lu";
 import { CartDrawer } from "@/components/cart-drawer";
 import { useStore } from "@/components/store-provider";
 import { formatPrice, products } from "@/data/products";
@@ -22,10 +22,9 @@ export function HeaderCart() {
 
   return (
     <>
-      <button type="button" onClick={openCart} aria-haspopup="dialog" aria-expanded={cartDrawerOpen} aria-label={`কার্ট খুলুন, ${count} টি পণ্য, মোট ${displayPrice}`} data-component="site-header__cart" className="relative flex h-11 items-center gap-2 rounded-xl border border-[#dce8df] bg-white px-3 text-[#167A3C] sm:rounded-2xl sm:border-0 sm:bg-[#e4f0e6]">
-        <LuShoppingCart size={22} strokeWidth={1.9} className="sm:hidden" aria-hidden="true" />
-        <LuShoppingBag size={22} strokeWidth={1.9} className="hidden sm:block" aria-hidden="true" />
-        <span className="hidden whitespace-nowrap text-base font-bold sm:inline">{displayPrice}</span>
+      <button type="button" onClick={openCart} aria-haspopup="dialog" aria-expanded={cartDrawerOpen} aria-label={`কার্ট খুলুন, ${count} টি পণ্য, মোট ${displayPrice}`} data-component="site-header__cart" className="relative flex h-11 items-center gap-2 rounded-2xl bg-[#e4f0e6] px-3 text-[#167A3C]">
+        <LuShoppingBag size={22} strokeWidth={1.9} />
+        <span className="whitespace-nowrap text-base font-bold">{displayPrice}</span>
         <HeaderCountBadge count={count} />
       </button>
       {cartDrawerOpen && <CartDrawer open={cartDrawerOpen} onClose={closeCart} />}
