@@ -5,7 +5,7 @@ import { shopConfig } from "@/lib/site-config";
 export function FooterBrand() {
   return (
     <div data-component="site-footer__brand">
-      <BrandMark size="lg" />
+      <BrandMark size="lg" onDark />
       <p className="mt-5 max-w-[290px] text-sm leading-7 text-[#d1d5df]">পছন্দের পণ্য, সহজ কেনাকাটা। SUMU SHOP থেকে আপনার প্রয়োজনীয় পণ্য বেছে নিয়ে Cash on Delivery-এ অর্ডার করুন।</p>
       <h3 className="mt-5 text-sm font-semibold text-white">আমাদের অনুসরণ করুন</h3>
       <div className="mt-3 flex gap-3">
