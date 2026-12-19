@@ -5,14 +5,16 @@ import { FaFacebookF, FaGoogle } from "react-icons/fa6";
 import { LuShieldCheck, LuUserRound } from "react-icons/lu";
 import { getSession, loginProviders, signIn } from "@/auth";
 import { reserveEmailAttempt, reserveOAuthAttempt } from "@/lib/email-rate-limit";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "লগইন | SUMU SHOP", robots: { index: false, follow: false } };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string; callbackUrl?: string }> }) {
+  const { error, sent, callbackUrl } = await searchParams;
+  const returnTo = safeInternalRedirect(callbackUrl);
   const session = await getSession();
-  if (session?.user?.id) redirect("/profile");
-  const { error, sent } = await searchParams;
+  if (session?.user?.id) redirect(returnTo);
   const errorMessage = error === "OAuthAccountNotLinked"
     ? "এই ইমেইলে আগে অন্যভাবে অ্যাকাউন্ট তৈরি হয়েছে। আগের পদ্ধতিতে লগইন করুন বা ইমেইল লগইন চেষ্টা করুন।"
     : error === "Configuration"
@@ -31,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     }
     if (!await reserveOAuthAttempt(provider)) redirect("/login?error=Unavailable");
     try {
-      await signIn(provider, { redirectTo: "/profile" });
+      await signIn(provider, { redirectTo: returnTo });
     } catch (error) {
       if (error instanceof AuthError) redirect("/login?error=OAuth");
       throw error;
@@ -47,7 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     }
     if (!await reserveEmailAttempt(email)) redirect("/login?error=Unavailable");
     try {
-      await signIn("resend", { email, redirectTo: "/login?sent=1" });
+      await signIn("resend", { email, redirectTo: returnTo });
     } catch (error) {
       if (error instanceof AuthError) redirect("/login?error=Unavailable");
       throw error;

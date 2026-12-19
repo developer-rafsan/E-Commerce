@@ -1,7 +1,16 @@
 ﻿import { expect, test } from "@playwright/test";
 
+import { safeInternalRedirect } from "../lib/safe-redirect";
+
 const card = '[data-component="product-card"]';
 const category = '[data-component="category-rail"]';
+
+test("login return paths stay on the local site", () => {
+  expect(safeInternalRedirect("/admin")).toBe("/admin");
+  expect(safeInternalRedirect("/admin?tab=inventory")).toBe("/admin?tab=inventory");
+  expect(safeInternalRedirect("https://example.com/admin")).toBe("/profile");
+  expect(safeInternalRedirect("//example.com/admin")).toBe("/profile");
+});
 
 for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
   test(`responsive storefront at ${width}px`, async ({ page }) => {

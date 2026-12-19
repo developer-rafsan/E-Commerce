@@ -64,10 +64,10 @@ Review date: 2026-12-19. This review records the current code, local SQLite stat
 
 ### Admin owner identity and real operational access are not verified
 
-- **Affected feature / root cause:** admin data and operations. The code includes role checks, but no real verified owner account/OAuth environment was available to exercise it end-to-end.
+- **Affected feature / root cause:** admin data and operations. Production owner setup and authenticated production access have not been verified.
 - **Implemented fix:** database role checks protect admin layout and each server action. Admin pages manage products, categories, brands, inventory, orders/status, customers, and delivery rules. Admin bootstrap requires a pre-existing verified user and records an audit event.
-- **Validation:** build/typecheck/lint passed; browser test verifies an unauthenticated `/admin` request redirects to login. Authenticated admin access and CUSTOMER-role mutation denial are not browser-tested.
-- **Status / remaining action:** use `npm run admin:promote -- owner@example.com` from a controlled environment after verified login; test CUSTOMER denial and role access on staging; keep `ADMIN_BOOTSTRAP_ENABLED` off otherwise.
+- **Validation:** a local verified account was promoted to ADMIN; build/typecheck/lint passed; browser tests cover unauthenticated redirects and same-origin login return paths. Authenticated admin access and CUSTOMER-role mutation denial are not browser-tested.
+- **Status / remaining action:** production still needs its own verified owner account promotion and staging checks for CUSTOMER denial/admin access; keep `ADMIN_BOOTSTRAP_ENABLED` off outside a controlled one-time bootstrap.
 
 ## Medium
 
