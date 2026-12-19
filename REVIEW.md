@@ -1,113 +1,147 @@
-# SUMU SHOP full project audit
+# SUMU SHOP production readiness review
 
-Audit date: 2026-12-19. Scope: source tree, Next.js 16 App Router, client/server boundaries, checkout and authentication, Prisma schema/migrations, catalog, customer profile, email, metadata/crawlers, CI, environment examples, dependencies, and responsive browser flows.
+Review date: 2026-12-19. This review records the current code, local SQLite state, validation performed, and production blockers. “Implemented” means source code exists; it does not imply real services/catalog content have been verified.
 
 ## Critical
 
-### The catalog is illustrative and has no inventory authority
+### Owner-approved live catalog is not present
 
-- **Affected area:** product listing, pricing, checkout, fulfillment, admin.
-- **Finding:** `data/products.ts` contains 14 sample items, prices, categories, and brands. There is no database Product/Category/Brand model, SKU, stock, variant, archive/visibility, inventory reservation, or admin dashboard. Orders can therefore reflect demo data and cannot prevent overselling from an authoritative stock count.
-- **Implemented safeguard:** production orders now require both `CATALOG_APPROVED=true` and `COD_ORDERS_ENABLED=true`. While catalog approval is off, metadata is noindex, `robots.txt` disallows crawling, and the sitemap is empty. Static data is checked for duplicate IDs/slugs, invalid prices/discounts, missing content, unknown categories, and non-local image paths.
-- **Validation:** production browser checkout passed against the isolated demo database with the gates enabled for test only. The default production configuration remains blocked.
-- **Remaining production action:** implement persistent catalog and inventory with stock reservation/transactions, archive behavior, admin authorization and UI; replace all sample data; test concurrent last-item checkout. Do not enable orders until then.
+- **Affected feature / root cause:** product listing, pricing, brand/category merchandising, stock, order fulfillment. The repository's 14 products, 10 categories, 5 brands, images, prices, and inventory are illustrative demo seed content; no owner-supplied production catalog was provided.
+- **Implemented fix:** storefront reads products/categories/brands from Prisma. Admin can create/update/archive products, manage status, prices, sale price, unique optional SKU, categories, brand, one primary local image, and inventory. Server-side search, filters, sorting, pagination, active-state enforcement, and current-price metadata are implemented. Production checkout and indexing remain behind `COD_ORDERS_ENABLED` and `CATALOG_APPROVED`.
+- **Validation:** seeded an isolated SQLite DB and local dev DB; catalog routes and product/shop checkout flow passed Chromium tests. Invalid/inactive products are excluded by server queries and checkout validation.
+- **Status / remaining action:** partially fixed technically; real catalog data is blocked on owner. Replace demo records and approve content/prices/images/SKUs/stock before enabling either gate.
 
-### Admin operations do not exist
+### No production PostgreSQL service or proven migration exists
 
-- **Affected area:** product and inventory management, order status, customer support, store settings.
-- **Finding:** there is no `/admin` route, admin role, management action, or server authorization model. Customer accounts must never be granted order/customer administration by a frontend-only check.
-- **Implemented fix:** none; no unsafe admin surface was introduced over the static catalog.
-- **Validation:** source tree and route list inspected; no admin route or role model exists.
-- **Remaining production action:** implement server-side roles/authorization first, then product/category/brand/inventory/order/banner/settings operations with audit logs and tests.
+- **Affected feature / root cause:** persistence, orders, accounts, inventory, admin. Production database host and credentials are not configured.
+- **Implemented fix:** provider-specific Prisma schemas/configuration and a fresh PostgreSQL initial migration were added. Vercel runtime refuses SQLite. Local SQLite migrations are additive; local migration and a legacy-row fixture check completed without dropping user/order/item rows.
+- **Validation:** SQLite and PostgreSQL schemas validate; all 8 SQLite migrations deployed locally and to an isolated test DB. PostgreSQL SQL was generated and schema-validated only.
+- **Status / remaining action:** production blocked. Provision hosted PostgreSQL, review/apply migration against a clean staging database, plan any data import, verify connection limits, and rehearse backup/restore before launch.
+
+### COD launch conditions are deliberately closed
+
+- **Affected feature / root cause:** customer order submission. Real inventory, delivery rules, contacts, policies, and fulfillment have not been confirmed.
+- **Implemented fix:** production `createCodOrder` rejects requests unless both `COD_ORDERS_ENABLED=true` and `CATALOG_APPROVED=true`. Crawler indexing/sitemap are gated. Defaults remain false. Demo seeding refuses production.
+- **Validation:** production build and isolated checkout flow pass with test-only flags; default config remains disabled.
+- **Status / remaining action:** correctly blocked. Do not open orders until the checklist in `DEPLOYMENT.md` is completed and owner-approved.
 
 ## High
 
-### Checkout replay could create duplicate orders
+### Production OAuth, passwordless login, and email delivery are unverified
 
-- **Affected area:** COD order creation and email delivery.
-- **Finding:** repeated Server Action submissions had no stable request identity.
-- **Fix:** added a UUID v4 `requestKey`, unique nullable `Order.checkoutKey`, matching-snapshot checks, and retry handling that returns the existing order instead of creating another. Replay responses use the persisted subtotal, so an open checkout cannot show a newer catalog price for an already committed order.
-- **Validation:** Prisma migration applied to an isolated SQLite database; guest COD browser flow passed. A direct high-concurrency duplicate-submit test remains to be added.
+- **Affected feature / root cause:** sign-in, account linking, order/status email. Valid Google, Meta, Resend, sender-domain, and production-domain credentials are not available in this environment.
+- **Implemented fix:** Google/Facebook/Resend providers are environment-gated; verified-email logic is provider-aware. Email sign-in, order confirmation, order-status templates, idempotency keys, failure recording, profile confirmation retry, and generic user-facing failures exist. Email failure does not roll back committed orders.
+- **Validation:** code typechecks/builds; E2E runs with Resend disabled and does not call external providers.
+- **Status / remaining action:** external verification required. Configure production callback URLs and verified sender DNS, then test login/account linking and messages in real inboxes. Status-email retry UI is not implemented.
 
-### The app had no application security headers/CSP
+### Trusted proxy configuration is required for production rate limits
 
-- **Affected area:** every rendered page and browser-loaded asset.
-- **Fix:** added nonce CSP via Next.js 16 `proxy.ts`, request-time header access in the root layout, HSTS in production, MIME/frame/referrer/permissions headers, and CSP console assertions.
-- **Validation:** browser test verified each response has a distinct nonce, nonce appears in rendered HTML, expected headers are present, and no CSP violations occur across the route sweep.
-- **Tradeoff:** nonce propagation requires dynamic rendering. All application pages now render per request rather than being prerendered. Measure this against production hosting traffic and preserve nonce correctness if optimizing caching.
+- **Affected feature / root cause:** passwordless requests, OAuth starts, and checkout abuse. A backend cannot safely derive a client IP from arbitrary forwarding headers.
+- **Implemented fix:** rolling 10-minute HMAC limits are 3 per identity and 12 per IP; no raw email/IP is stored. Only validated `x-real-ip` is used when `TRUST_PROXY_IP_HEADERS=true`. Production fails closed if trusted IP context or required DB/secret is missing. Test bypass is limited to CI.
+- **Validation:** implementation typechecks/lints; CI and browser flows use the isolated test bypass. No live-edge test was possible.
+- **Status / remaining action:** set the flag only behind a proxy that overwrites `x-real-ip`; verify Vercel/proxy behavior in staging. For higher traffic, replace database attempt rows with shared edge/Redis rate limiting.
 
-### Customer address fields were temporary browser state
+### Monitoring, alerts, and backup automation are not configured
 
-- **Affected area:** profile and checkout.
-- **Fix:** added nullable User fields for phone/district/area/address, authenticated server-side validation and persistence, profile form status/error states, checkout prefill, and an additive migration.
-- **Validation:** migration applied to isolated SQLite; lint/typecheck/build passed. An authenticated browser save flow was not available because OAuth was not configured for this local audit.
+- **Affected feature / root cause:** incident response and disaster recovery. No production provider/credentials were supplied.
+- **Implemented fix:** JSON structured server logs for catalog/DB, checkout, email, admin mutations, profile address updates, and rate-limit failures; `/api/health` checks DB readiness without exposing details. A PostgreSQL backup and isolated-restore runbook is documented.
+- **Validation:** health route returns expected response in browser tests; logs exclude common PII/secret context keys. No production monitoring or backup service was configured or restored.
+- **Status / remaining action:** owner/hosting setup required. Select error monitoring/log sink, alerts, managed backup/PITR retention, and run a restore rehearsal before orders.
 
-### Rate limiting had no source-IP protection and expired rows could accumulate
+### Privacy retention and account deletion workflow is incomplete
 
-- **Affected area:** email login and order attempts.
-- **Fix:** expired email-HMAC rate-limit rows are now pruned globally and indexed by creation time; production fails closed when rate-limit storage or the HMAC secret is missing.
-- **Validation:** schema validates and the cleanup index migration is applied in isolated database verification.
-- **Remaining production action:** add trusted edge/IP abuse controls. The current app limit is keyed by email and is disabled in development.
+- **Affected feature / root cause:** customer accounts, addresses, and historical orders. Address deletion exists, but no account deletion/export request workflow or approved retention schedule exists.
+- **Implemented fix:** customers can add/edit/set-default/remove only their own saved addresses. Orders retain independent address/product snapshots for history; policy pages disclose this as a draft.
+- **Validation:** server actions verify session user ID and address ownership; types/lint/build pass. Authenticated browser tests were not available.
+- **Status / remaining action:** approve retention and deletion rules. Implement an owner-reviewed request/processing workflow without deleting required order/accounting records.
 
-### Customer policies and contact data are not launch-ready
+### Legal and fulfillment policy copy still needs owner approval
 
-- **Affected area:** privacy, terms, delivery/returns, customer support.
-- **Finding:** policy routes are placeholders and the WhatsApp number is a placeholder (`8801XXXXXXXXX`, which hides its link). Retention/export/deletion processes are absent.
-- **Implemented safeguard:** production catalog/order gates remain disabled by default; incomplete policy routes are marked noindex.
-- **Validation:** route behavior and `.env.example` reviewed.
-- **Remaining production action:** publish owner-approved policy text, verify contact channels and delivery charges/coverage, and implement approved customer data retention and deletion procedures.
+- **Affected feature / root cause:** Privacy, Terms, Delivery, Return/Refund pages and displayed commitments. Actual delivery coverage/timing/refund rules were not provided.
+- **Implemented fix:** created structured Bangla draft sections with explicit owner-approval notice and no invented return periods, delivery promises, or refunds. Policy pages are noindex.
+- **Validation:** policy routes passed the public route sweep.
+- **Status / remaining action:** obtain and publish owner-approved business/legal text and contacts; only then decide indexing.
+
+### Admin owner identity and real operational access are not verified
+
+- **Affected feature / root cause:** admin data and operations. The code includes role checks, but no real verified owner account/OAuth environment was available to exercise it end-to-end.
+- **Implemented fix:** database role checks protect admin layout and each server action. Admin pages manage products, categories, brands, inventory, orders/status, customers, and delivery rules. Admin bootstrap requires a pre-existing verified user and records an audit event.
+- **Validation:** build/typecheck/lint passed; browser test verifies an unauthenticated `/admin` request redirects to login. Authenticated admin access and CUSTOMER-role mutation denial are not browser-tested.
+- **Status / remaining action:** use `npm run admin:promote -- owner@example.com` from a controlled environment after verified login; test CUSTOMER denial and role access on staging; keep `ADMIN_BOOTSTRAP_ENABLED` off otherwise.
 
 ## Medium
 
-### Product metadata and crawler controls were incomplete
+### PostgreSQL transaction behavior and full checkout races remain untested against PostgreSQL
 
-- **Affected area:** search previews and catalog indexing.
-- **Fix:** added dynamic titles/descriptions/canonical links for products, categories, and brands, root Open Graph/Twitter defaults, `/robots.txt`, and `/sitemap.xml`. Account, cart, login, and checkout pages are noindex.
-- **Validation:** browser test checks robots and sitemap responses; build generated both metadata routes.
-- **Remaining production action:** set `SITE_URL` to the real HTTPS domain and replace demo data before enabling indexing. Product JSON-LD and approved real product availability are not implemented.
+- **Affected feature / root cause:** stock reservation, idempotency, concurrent requests. No PostgreSQL server was available.
+- **Implemented fix:** serializable checkout transaction, conditional stock compare/decrement, unique order request key/order number, and transactionally recorded order/item/status rows. Cancellation restores inventory before shipment.
+- **Validation:** isolated SQLite concurrency test issued two competing decrements against one item and exactly one succeeded; checkout E2E passed. PostgreSQL schema validates.
+- **Status / remaining action:** run actual duplicate checkout, last-item stock, status transition, and rollback concurrency cases against staging PostgreSQL.
 
-### No production readiness endpoint
+### Some product operations remain intentionally limited
 
-- **Affected area:** host health/readiness checks.
-- **Fix:** added `/api/health`, which checks database connectivity and returns a generic 503 without database details on failure.
-- **Validation:** Playwright test returned 200 with `Cache-Control: no-store` against the isolated database.
-- **Remaining production action:** add real monitoring, logs, alerts, and backup/restore operations; this endpoint covers database readiness only.
+- **Affected feature / root cause:** catalog content administration. No approved variant requirements or upload provider were supplied.
+- **Implemented fix:** database supports product images and additional categories; admin safely selects an existing primary image from `public/images/products`, validates regular/sale price, status, category/brand, SKU, and stock. Product variants and image upload/object storage are not added.
+- **Validation:** product routes/admin pages compile and build; only public catalog/search and checkout paths are in E2E coverage.
+- **Status / remaining action:** supply real image storage and variant requirements if the catalog needs galleries/color/size inventory. Admin currently edits a single primary image; product list pagination/date filters are not complete.
 
-### Product browsing has limited scale features
+### Cart and favorites are local browser convenience data
 
-- **Affected area:** shop filters and catalog management.
-- **Finding:** text search and offer/category navigation exist, but brand/price filters, sort controls, pagination, SKU, and variants do not. This is acceptable only for the small illustrative catalog.
-- **Implemented fix:** catalog invariants are checked centrally; no unsupported filters or stock claims were added.
-- **Remaining production action:** add server-side query/filter/pagination after the catalog moves to persistent storage.
+- **Affected feature / root cause:** cross-device persistence. Cart/favorites are stored in local storage and are not synchronized to accounts.
+- **Implemented fix:** API hydrates only active DB product IDs; checkout revalidates every ID, price, stock, and quantity. Purchased item IDs are removed after successful order.
+- **Validation:** browser flow covers add/favorite/cart and verifies ordered product removal.
+- **Status / remaining action:** decide whether cross-device server-side carts are a business requirement; current local-only behavior is documented.
 
-## Low / Improvements
+### Store operations need staging/user-flow validation
 
-- Added a standard `npm test` alias for Playwright and expanded responsive coverage from four to eight widths.
-- CI runs install, Prisma migrations, lint, production build, typecheck, Chromium tests, and report upload. It is CI only; no production deploy is configured.
-- Production dependency audit reported zero known vulnerabilities on 2026-12-19. Re-run before release because advisory data changes.
-- Browser testing used Chromium only. Firefox/WebKit, screen readers, real OAuth providers, real Resend inbox delivery, production DNS, production database backups, and load/concurrency testing are not verified.
+- **Affected feature / root cause:** admin status, inventory, profile addresses, OAuth, and operational emails. Browser suite focuses on public storefront and guest COD flow.
+- **Implemented fix:** admin actions are server-role-guarded and status/inventory operations use transactions; customer address actions scope by user ID.
+- **Validation:** lint/typecheck/build and stock compare/decrement pass; authenticated admin/address E2E tests are absent.
+- **Status / remaining action:** add staging E2E for authorization denial, product/category/brand CRUD, admin order transitions/cancel restoration, profile address CRUD, email retry, and duplicate submission.
+
+### CSP nonce requires dynamic rendering
+
+- **Affected feature / root cause:** route caching and potential server work at scale. Nonce propagation reads request headers in the root layout.
+- **Implemented fix:** nonce CSP and security headers remain enforced; no caching tradeoff was weakened.
+- **Validation:** browser tests verify nonce freshness/rendering, headers, and CSP console behavior; production build succeeds.
+- **Status / remaining action:** measure Core Web Vitals and server costs on the chosen host; retain nonce security if changing render/cache boundaries.
+
+## Low / improvement
+
+### Variant model, reviews, payment gateway, and media hosting are out of scope
+
+- **Affected feature:** product selection, reviews, online payment, image operations.
+- **Root cause:** no business requirements or providers were supplied, and direct payments were explicitly excluded.
+- **Implemented fix:** no fabricated reviews or ratings are emitted. Images use existing public files; checkout is COD only.
+- **Validation:** Product JSON-LD is generated from stored name/image/description/price/currency/availability without review markup.
+- **Remaining action:** scope these separately only if the owner requests them.
+
+### Browser/accessibility coverage is limited to Chromium
+
+- **Affected feature:** browser differences and assistive technology. Only Chromium is installed/run locally.
+- **Implemented fix:** semantic controls, labels, focus styles, keyboard tab navigation, accessible route/dialog behavior, and responsive viewport checks exist.
+- **Validation:** 10 Chromium Playwright tests passed at 320, 375, 390, 430, 768, 1024, 1280, and 1440 pixels.
+- **Remaining action:** run Firefox/WebKit, screen-reader and keyboard-only audits on staging.
 
 ## Validation record
 
-### Completed during this audit
-
 - `npm run lint` — passed after implementation.
 - `npm run typecheck` — passed after implementation.
-- `npx prisma validate` — passed.
-- `npx prisma migrate deploy` — all four migrations applied to a fresh isolated SQLite test database. The two additive latest migrations were also applied to the verified workspace-local development database; no records were read or printed.
-- `npm run build` — passed using isolated `.next-audit` output and test-only approval flags. The final build reports all application routes as dynamic because nonce propagation reads request headers in the root layout.
-- Final production build passed; its TypeScript phase completed in 14.6 seconds. Standalone `npm run typecheck` also passed.
-- `npm run lint` — passed after excluding generated `.next-audit` build output. The first lint attempt incorrectly scanned generated bundles and was fixed by adding that folder to ESLint's global ignores.
-- `npm audit --audit-level=moderate` — 0 known vulnerabilities across production and development dependencies on 2026-12-19.
-- Playwright Chromium suite — 10 passed at 320, 375, 390, 430, 768, 1024, 1280, and 1440 pixels. Coverage includes route status/overflow/JS/CSP checks, security headers/nonces, crawler routes, database health, sliders, search, favorites, cart behavior, guest COD checkout, and order receipt. Run time was 4.1 minutes against an isolated production build/database with external email disabled.
-- Local development server — `http://localhost:4001/api/health` returned HTTP 200 `{"status":"ok"}` after applying the additive migration.
+- `npx prisma validate --schema prisma/schema.prisma` — passed.
+- `npx prisma validate --schema prisma/schema.postgresql.prisma` — passed.
+- `npx prisma migrate deploy` — all SQLite migrations applied to isolated and local development DBs; additive migration fixture retained a pre-existing user, order, and item snapshot.
+- `npm run db:seed` — completed on isolated and local development DBs; inserted illustrative demo content and preserved inventory/delivery rules.
+- `npm run test:inventory` — passed; one of two concurrent requests reserved the seeded final item; original stock was restored.
+- `npm run build -- --webpack` using isolated `.next-audit` output — passed after the final logger implementation. All app routes compiled.
+- `npm run test:e2e` — 10/10 Chromium tests passed after the final logger implementation. A targeted shopping-flow rerun also passed after adding the anonymous `/admin` redirect assertion. Coverage includes eight viewport sizes, route/overflow/CSP checks, robots/sitemap/health, sliders/search/favorites/cart, guest COD checkout, and purchased cart-item removal. Resend was disabled in the test server.
+- `npm audit --audit-level=moderate` — 0 known vulnerabilities when run against the current lockfile.
+- PostgreSQL migration execution, real OAuth, real Resend inbox delivery, production DNS, production monitoring, production backup, and restore rehearsal — not verified; the required external services/credentials are not configured.
 
-## Production tasks that remain
+## Launch blockers
 
-1. Replace the demo catalog with owner-approved products, images, SKUs/variants, actual prices, and inventory; implement a server-side admin and fulfillment workflow.
-2. Configure production domain, OAuth apps/callbacks, verified Resend sender/DNS, WhatsApp number, and `SITE_URL`.
-3. Select durable production database storage, apply reviewed migrations, and prove backup restoration.
-4. Publish privacy/terms/delivery/returns policies and approve retention/deletion rules.
-5. Add trusted IP abuse controls, monitoring, structured logs, error alerting, and load/concurrency tests.
-6. Verify production CSP/OAuth/email flows and perform accessible multi-browser tests.
-7. Keep production COD and indexing flags disabled until all applicable launch requirements are complete.
+1. Owner-approved real product catalog, prices, images/SKUs, and inventory.
+2. Hosted PostgreSQL, staging migration/integration tests, and backup plus restore proof.
+3. Verified owner admin account and admin authorization/fulfillment exercises.
+4. Final contact details, delivery rules, legal/business policy text, and privacy retention process.
+5. Production Google/Meta/Resend configuration, trusted proxy IP verification, monitoring/alerts, and cross-browser staging tests.
+6. Keep `COD_ORDERS_ENABLED` and `CATALOG_APPROVED` false until all applicable launch checklist conditions pass.

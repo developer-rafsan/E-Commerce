@@ -1,14 +1,16 @@
 # Changelog
 
-## 2026-12-19 — Production readiness audit
+## 2026-12-19 — Database-backed commerce implementation
 
-- Added production COD approval gates for the illustrative catalog and indexing controls tied to catalog approval.
-- Made checkout retries idempotent with a unique request key and a database migration.
-- Persisted customer delivery details and reused them to prefill checkout.
-- Added per-request nonce CSP, response security headers, a database health endpoint, robots/sitemap, and dynamic product/category/brand metadata.
-- Validated source catalog invariants at module load and expanded browser coverage to eight viewport widths.
-- Added API, architecture, deployment, security, testing, review, and changelog documentation.
+- Added parallel SQLite/PostgreSQL Prisma schemas and provider-specific migration configuration; added additive catalog, inventory, order workflow, snapshot, and rate-limit migrations.
+- Moved storefront category/brand/product reads to Prisma, with server-side search, filters, sorting, pagination, active-state checks, product metadata, Product JSON-LD, and sitemap data.
+- Added guarded demo seeding, database-backed product/category/brand CRUD, SKU/price/image validation, inventory adjustments, delivery rules, role-protected admin pages/actions, and audit events.
+- Reworked COD order creation to calculate server-side pricing/delivery, validate stock and active status, reserve stock transactionally, save immutable item snapshots/status history, and retain checkout idempotency.
+- Added saved customer addresses with ownership-scoped edit/default/delete actions; added transactional order cancellation stock restoration and status email notifications.
+- Added hashed identity/IP request limits, trusted proxy configuration, Vercel PostgreSQL enforcement, email delivery records, policy draft pages, and updated architecture/security/deployment/testing documentation.
+- Kept catalog/checkout production gates disabled. Demo seed data is not owner-approved real catalog data.
+- Validation included lint, typecheck, SQLite/PostgreSQL schema validation, build, inventory concurrency test, Chromium E2E, and dependency audit; see `REVIEW.md` for exact results and remaining verification.
 
 ## Earlier project history
 
-See `git log --oneline` for the implementation and storefront design history.
+See `git log --oneline` for the storefront design and earlier checkout/authentication changes.

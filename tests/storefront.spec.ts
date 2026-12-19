@@ -84,6 +84,8 @@ test("home sliders and shopping flow", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator('[data-component="profile-page"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "SUMU SHOP-এ লগইন" })).toBeVisible();
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   await page.goto("/favorites");
   await expect(page.locator(card)).toHaveCount(1);
 
@@ -93,7 +95,11 @@ test("home sliders and shopping flow", async ({ page }) => {
   await search.press("Enter");
   await expect(page).toHaveURL(/q=/);
   await expect(page.locator(card)).not.toHaveCount(0);
-  await page.locator(card).first().getByRole("link", { name: "অর্ডার করুন" }).click();
+  const orderLink = page.locator(card).first().getByRole("link", { name: "অর্ডার করুন" });
+  const orderHref = await orderLink.getAttribute("href");
+  const orderedProductId = orderHref ? new URL(orderHref, page.url()).searchParams.get("product") : null;
+  expect(orderedProductId).toBeTruthy();
+  await orderLink.click();
   await expect(page).toHaveURL(/checkout\?product=/);
   const cartBeforeOrder = await page.evaluate(() => localStorage.getItem("sumu-cart-v1"));
   await page.locator('input[name="name"]').fill("Demo Customer");
@@ -105,5 +111,8 @@ test("home sliders and shopping flow", async ({ page }) => {
   await page.getByRole("button", { name: "অর্ডার করুন", exact: true }).click();
   await expect(page.getByRole("heading", { name: "অর্ডার নেওয়া হয়েছে" })).toBeVisible();
   await page.goto("/cart");
-  expect(await page.evaluate(() => localStorage.getItem("sumu-cart-v1"))).toBe(cartBeforeOrder);
+  const cartAfterOrder = await page.evaluate(() => JSON.parse(localStorage.getItem("sumu-cart-v1") ?? "{}")) as Record<string, number>;
+  expect(orderedProductId).not.toBeNull();
+  expect(cartAfterOrder).not.toHaveProperty(orderedProductId!);
+  expect(cartBeforeOrder).not.toBe("{}");
 });

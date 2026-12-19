@@ -25,6 +25,8 @@ jobs:
       AUTH_TRUST_HOST: "true"
       COD_ORDERS_ENABLED: "true"
       CATALOG_APPROVED: "true"
+      ALLOW_DEMO_SEED: "true"
+      DISABLE_RATE_LIMITS: "true"
       SITE_URL: https://sumu-shop.example
     steps:
       - uses: actions/checkout@v6
@@ -34,6 +36,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma migrate deploy
+      - run: npm run db:seed
+      - run: npm run test:inventory
       - run: npm run lint
       - run: npm run build -- --webpack
       - run: npm run typecheck

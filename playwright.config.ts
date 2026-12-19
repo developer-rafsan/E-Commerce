@@ -21,5 +21,6 @@ export default defineConfig({
     url: "http://127.0.0.1:4001",
     reuseExistingServer: false,
     timeout: 120_000,
+    env: { CI: "true", DISABLE_RATE_LIMITS: "true", RESEND_API_KEY: "", RESEND_FROM: "", AUTH_RESEND_KEY: "", AUTH_RESEND_FROM: "" },
   },
 });

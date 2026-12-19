@@ -1,31 +1,41 @@
-# Security
+# Security and privacy
 
 ## Implemented controls
 
-- Server Components and Server Actions keep catalog pricing and order creation on the server. Checkout validates field lengths, email, Bangladesh mobile format, product IDs, duplicate line IDs, quantity `1..99`, maximum 30 lines, and a maximum subtotal of BDT 5,000,000.
-- Checkout accepts only a UUID v4 request key. A unique database index makes repeat submissions idempotent. The order and its item snapshots are created in one nested Prisma write.
-- Guest order data is not exposed by a public order lookup. Profile queries filter by the authenticated user ID. Guest orders are linked only when the session has a verified matching email. Email retry checks both user ID and order ID.
-- Order/login email attempt limits are keyed by an HMAC of the normalized email, allow up to three requests in ten minutes in production, and fail closed if the database/secret is unavailable. Old attempts are pruned using an indexed timestamp. Limits are deliberately disabled in development.
-- Customer values are rendered as text; order email HTML escapes text fields. Prisma parameterizes database access.
-- Production responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies`, and HSTS. The CSP uses a per-request nonce, `strict-dynamic`, restrictive default/object/frame/form directives, and narrow OAuth avatar image hosts. The `style-src-attr 'unsafe-inline'` exception is required by Swiper's runtime transforms.
-- Production COD submission requires both `CATALOG_APPROVED=true` and `COD_ORDERS_ENABLED=true`. Until the owner sets both flags, catalog pages are non-indexable, `robots.txt` disallows crawling, and the sitemap is empty.
-- Environment examples contain placeholders; local env files, database files, generated clients, and test output are ignored by Git.
+- **Server-priced orders:** checkout accepts only product IDs and bounded quantities. It reads active product regular/sale price, inventory, and delivery rules from Prisma; recalculates subtotal, delivery, and total; and rejects inactive, invalid, and out-of-stock products.
+- **Inventory integrity:** order creation and inventory decrement are in a serializable transaction with conditional `quantity >= requested` updates. A checkout UUID and unique database field make retries idempotent. Order-item rows keep immutable display and price snapshots.
+- **Customer isolation:** profile queries are scoped by session user ID. Address create/edit/default/delete actions verify address ownership in the same transaction. Email retries require both order ownership and a verified session email. Guest order data is not exposed through a public lookup.
+- **Admin authorization:** `requireAdmin()` queries the user's database role. Admin page layout and each sensitive server action enforce roles independently; CUSTOMER cannot call admin mutations directly. Admin changes create audit events.
+- **Input and output safety:** Server Actions validate types, lengths, formats, numeric bounds, status transitions, IDs, image paths, and product/category/brand relationships. React renders customer/catalog content as text; confirmation email values are HTML-escaped. Prisma parameterizes queries. No user uploads or raw HTML content are supported.
+- **Rate limiting:** in production email, checkout, and OAuth initiation are limited to 3 per HMAC identity and 12 per HMAC IP in a rolling 10-minute window. Raw email/IP are not stored in the attempt table. Expired rows are removed. Missing HMAC secret, database, or trusted IP fails closed. The IP is read only from `x-real-ip` when `TRUST_PROXY_IP_HEADERS=true`; set that only behind a proxy that overwrites the header.
+- **Headers/CSP:** `proxy.ts` creates per-request nonce CSP with `strict-dynamic`, restrictive default/object/frame/form policies, and narrow OAuth avatar image hosts. Responses add MIME, frame, referrer, permissions, cross-domain, and production HSTS headers. `style-src-attr 'unsafe-inline'` is retained for Swiper runtime transforms. Browser tests check nonce freshness, rendered nonce, headers, and CSP errors.
+- **Authentication:** Auth.js JWT session max age is seven days. Provider credentials stay server-side. Google and email verified identity are handled distinctly from Facebook; Facebook email is not assumed verified for guest-order association. Admin promotion requires a verified account and an explicit CLI action.
+- **Secret/data hygiene:** `.env*`, SQLite files, generated Prisma client, browser traces, and planning folder are ignored by Git. Error responses are generic. Email logs record provider error code/status, not message body, tokens, addresses, or credentials.
+- **Vercel database protection:** Vercel runtime refuses SQLite and requires PostgreSQL because SQLite files are not durable across serverless instances.
 
-## Authentication details
+## Customer data currently held
 
-Auth.js uses JWT sessions with a seven-day maximum age. Provider credentials are server-only. The application does not implement passwords. Google profile email verification is recognized; email sign-in is verified by Auth.js. Facebook does not provide an email-verification signal used by this app, so Facebook sign-in alone does not attach guest orders to the account.
+Order fulfillment requires name, email, phone, district, area, full address, optional order notes, selected products/quantities/prices, and status history. Auth.js stores provider/account identifiers and sessions. Profile address rows are removable; orders keep snapshots so removing an address does not alter historical orders. HMAC attempt records support abuse limits. No payment card details are collected.
 
-Next.js Server Actions retain their built-in same-origin Origin/Host validation. No additional proxy origins are configured. Deploy behind a proxy that preserves the public host or explicitly configure a narrowly scoped trusted origin if the host is rewritten.
+The owner must approve the legal retention period and account deletion process. There is no automated account deletion/export request workflow yet. Do not delete order history without an owner-approved accounting/retention policy. The policy pages are explicitly drafts and stay noindex.
 
-## Remaining security work before launch
+## Production assumptions
 
-- There is no admin dashboard or role model. Do not expose order/customer data or add admin mutations until server-side admin authorization is designed and tested.
-- Email throttling is per email, not per source IP or device. Add shared IP-based throttling/WAF controls at the deployment edge before public launch; do not trust arbitrary forwarded-IP headers from the internet.
-- Customer and order PII has no automated retention, export, or deletion workflow. Approve a retention policy and implement it before accepting real customer data.
-- The catalog has no stock model, inventory reservation, or product deactivation state. Do not enable COD until the owner has a reliable fulfillment/stock process.
-- Google/Facebook OAuth, production Resend inbox delivery, secure cookie behavior behind the selected proxy, and production CSP reporting have not been verified against real production credentials/domains.
-- The CSP forces dynamic rendering through the root layout. Preserve that behavior if keeping nonce enforcement; do not remove the request-time header read without replacing nonce propagation and its browser tests.
+- `TRUST_PROXY_IP_HEADERS=true` is safe only where the trusted edge overwrites `x-real-ip`; arbitrary `x-forwarded-for` values are not read.
+- Use HTTPS and the actual site host for Auth.js redirects and server actions. Keep `AUTH_SECRET`, OAuth secrets, and Resend credentials in the hosting secret manager.
+- Use a hosted PostgreSQL provider with TLS and a connection pool suitable for Vercel; set a small `PG_POOL_MAX` (default 1) per serverless instance.
+- Production flags remain off until owner-approved catalog/delivery/policy data and real operational services are verified.
+
+## Remaining security work / external verification
+
+- Production OAuth callbacks, secure cookie behavior behind the final domain/proxy, live passwordless login, and email delivery require real Google/Meta/Resend credentials and are not locally verified.
+- PostgreSQL schema/migrations validate but were not run against a live PostgreSQL instance; no production database has been provisioned.
+- No WAF/edge rate-limit service, error-monitoring provider, external structured log sink, automated backup schedule, restore exercise, vulnerability scanning service, or alerting credentials are configured.
+- Rate-limit persistence uses a database attempt table and removes expired rows per reservation; a shared Redis/edge limiter is preferable for higher public traffic.
+- Product images are selected from existing repo assets; file uploads/object storage and malware scanning are not supported.
+- Admin roles are string values and currently share the same capabilities. Fine-grained admin permissions and admin MFA have not been added.
+- Cross-browser, screen-reader, and production-load tests remain pending.
 
 ## Incident hygiene
 
-Never log authentication tokens, full customer addresses, phone numbers, email payloads, or API keys. The order email code logs provider error codes only. Rotate any credential that was exposed outside its secret manager and remove it from deployment history where appropriate.
+Never log passwords, tokens, full customer addresses, raw request bodies, API keys, or payment details. Rotate credentials after any unauthorized exposure. Restore database backups to a separate database first and verify records before replacing production data.

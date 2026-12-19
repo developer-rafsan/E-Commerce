@@ -31,6 +31,7 @@ pnpm-debug.log*
 # Deployment and local tooling
 /.vercel/
 /.turbo/
+/.review-migration/
 
 # Local planning documents
 /SUMU-SHOP-PLANNING/
