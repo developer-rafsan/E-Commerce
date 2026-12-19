@@ -6,7 +6,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Keyboard, Pagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
-import { categories } from "@/data/products";
+import type { Category } from "@/data/products";
 
 const categoryImages: Record<string, string> = {
   "home-living": "/images/hero/home.webp",
@@ -21,7 +21,7 @@ const categoryImages: Record<string, string> = {
   "travel-accessories": "/images/products/travel-mug.webp",
 };
 
-export function CategoryRail() {
+export function CategoryRail({ categories }: { categories: Category[] }) {
   return (
     <section data-component="category-rail" className="py-8 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -60,7 +60,7 @@ export function CategoryRail() {
   );
 }
 
-function CategoryCard({ category }: { category: (typeof categories)[number] }) {
+function CategoryCard({ category }: { category: Category }) {
   return (
     <Link
       href={`/categories/${category.slug}`}

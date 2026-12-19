@@ -10,9 +10,13 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:e2e": "playwright test",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "postinstall": "prisma generate"
+    "db:generate": "npm run db:sync-schemas && prisma generate",
+    "db:migrate": "npm run db:sync-schemas && prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:sync-schemas": "node scripts/sync-prisma-schemas.mjs",
+    "admin:promote": "tsx scripts/promote-admin.ts",
+    "test:inventory": "tsx scripts/test-inventory-concurrency.ts",
+    "postinstall": "node scripts/sync-prisma-schemas.mjs && prisma generate"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -20,10 +24,12 @@
     "@fontsource/hind-siliguri": "^5.3.1",
     "@next/env": "16.5.3",
     "@prisma/adapter-libsql": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tailwindcss/postcss": "4.3.5",
     "next": "16.5.3",
     "next-auth": "5.0.0-beta.32",
+    "pg": "^8.23.1",
     "postcss": "8.5.35",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -41,6 +47,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3"
   },
   "overrides": {

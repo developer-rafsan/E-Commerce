@@ -17,7 +17,7 @@ type ProductCardViewProps = {
   liked: boolean;
   quantity: number;
   toggleFavorite: (id: string) => void;
-  addToCart: (id: string) => void;
+  addToCart: (id: string, availableStock?: number) => void;
 };
 
 const ProductCardView = memo(function ProductCardView({ product, liked, quantity, toggleFavorite, addToCart }: ProductCardViewProps) {
@@ -29,7 +29,7 @@ const ProductCardView = memo(function ProductCardView({ product, liked, quantity
   const handleAddToCart = () => {
     if (adding || quantity >= 99) return;
     setAdding(true);
-    addToCart(product.id);
+    addToCart(product.id, product.stock);
     window.setTimeout(() => setAdding(false), 550);
   };
 
@@ -67,12 +67,12 @@ const ProductCardView = memo(function ProductCardView({ product, liked, quantity
         </div>
 
         <div data-component="product-card__actions" className="mt-auto grid gap-2 pt-3">
-          <button type="button" onClick={handleAddToCart} disabled={adding || quantity >= 99} aria-busy={adding} aria-label={adding ? `${product.name} কার্টে যোগ হচ্ছে` : `${product.name} কার্টে যোগ করুন${quantity ? `, কার্টে ${quantity} টি আছে` : ""}`} className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#167A3C] px-1.5 py-2 text-xs font-semibold text-white disabled:opacity-70 sm:gap-2 sm:text-sm">
+        <button type="button" onClick={handleAddToCart} disabled={adding || product.stock === 0 || quantity >= Math.min(product.stock ?? 99, 99)} aria-busy={adding} aria-label={adding ? `${product.name} কার্টে যোগ হচ্ছে` : `${product.name} কার্টে যোগ করুন${quantity ? `, কার্টে ${quantity} টি আছে` : ""}`} className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#167A3C] px-1.5 py-2 text-xs font-semibold text-white disabled:opacity-70 sm:gap-2 sm:text-sm">
             <span className="relative shrink-0">
               {adding ? <LuLoaderCircle size={17} aria-hidden="true" className="animate-spin" /> : <LuShoppingCart size={17} aria-hidden="true" />}
               {quantity > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-2.5 rounded-full bg-white px-1 text-[9px] font-bold leading-4 text-[#167A3C]">{quantity}</span>}
             </span>
-            <span>{adding ? "যোগ হচ্ছে..." : "কার্টে যোগ করুন"}</span>
+            <span>{product.stock === 0 ? "স্টক নেই" : adding ? "যোগ হচ্ছে..." : "কার্টে যোগ করুন"}</span>
             <span aria-live="polite" className="sr-only">{quantity > 0 ? `কার্টে ${quantity} টি আছে` : ""}</span>
           </button>
           <Link prefetch={false} href={`/checkout?product=${encodeURIComponent(product.slug)}`} className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[#a90404] px-2 py-2 text-xs font-semibold text-[#a90404] sm:text-sm">
