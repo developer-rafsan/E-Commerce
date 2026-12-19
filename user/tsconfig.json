@@ -41,9 +41,7 @@
   "exclude": [
     "node_modules",
     ".next",
-    ".next-audit",
     "out",
-    "build",
-    "../admin"
+    "build"
   ]
 }

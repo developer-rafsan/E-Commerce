@@ -1,6 +1,6 @@
 # Deployment and production launch
 
-No production host/database, domain, DNS, OAuth app, mail sender, monitoring service, or backup schedule is currently verified. GitHub Actions runs CI and uploads a build artifact; it does not deploy production.
+The intended production setup uses two Vercel projects connected to this repository: `user/` for the storefront and `admin/` for the operations app. They will have separate deployment URLs and share one hosted PostgreSQL database. Vercel project connections, production database credentials, custom domains, OAuth callbacks, mail sender, monitoring, and backup schedule are not yet configured or verified.
 
 ## Database
 
@@ -28,9 +28,9 @@ SQLite migrations in `prisma/migrations/` are additive and were applied locally 
 
 Deploy the storefront and Admin as two Vercel projects from the same Git repository, using separate project roots:
 
-1. Set the storefront Vercel project's Root Directory to `user/`; build with `npm run build` and assign the customer-facing domain.
-2. Set the Admin Vercel project's Root Directory to `admin/`; build with `npm run build` and assign a separate operations domain. The storefront has no Admin routes.
-3. Enable access to source files outside each project root so both apps can read the root Prisma schema/client and workspace lockfile. Use the root npm workspace install; keep the shared lockfile and database files at the repository root.
+1. Import the repository twice in Vercel. Set the storefront project's Root Directory to `user/`; build with `npm run build` and assign the customer-facing domain.
+2. Set the Admin project's Root Directory to `admin/`; build with `npm run build` and assign a separate operations domain. The storefront has no Admin routes.
+3. In both projects, enable **Include source files outside of the Root Directory in the Build Step** so the app can read the root Prisma schema/client, shared scripts, and npm workspace lockfile. Keep one root `package-lock.json` and workspace install; do not create per-app lockfiles.
 4. Configure both projects with the same hosted PostgreSQL `DATABASE_URL` and `DIRECT_URL`. Apply the database migration once from a controlled release job, not once per app build.
 5. Set the storefront's own `AUTH_SECRET` and storefront-domain `AUTH_URL`. Set Admin's separate `ADMIN_AUTH_SECRET` and Admin-domain `ADMIN_AUTH_URL` (or set Admin's app-specific `AUTH_URL` to that same Admin domain). Do not reuse the storefront secret or URL for Admin. Keep OAuth/Resend variables server-only.
 6. Set `TRUST_PROXY_IP_HEADERS=true` only when the platform overwrites `x-real-ip`. Configure support/contact variables on the storefront project.

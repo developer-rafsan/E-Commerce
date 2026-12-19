@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 — Workspace cleanup and Vercel preparation
+
+- Removed unused direct workspace dependencies and the obsolete CI artifact that repackaged build output instead of deploying it. CI now retains reports from both app folders.
+- Documented the two-project Vercel setup, including shared PostgreSQL configuration and the required source access outside each app root. Deployment credentials and project links are still pending.
+
 ## 2026-12-19 — Split Admin into its own app
 
 - Moved the Admin dashboard, product/category/brand management, inventory, orders, customers, and delivery settings into the separate `admin/` project folder. The storefront project in `user/` no longer ships `/admin` routes or an Admin layout.

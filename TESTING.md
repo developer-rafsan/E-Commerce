@@ -52,6 +52,8 @@ On 2026-12-19, after moving each application into its own project folder:
 - `npm run test:inventory`: passed; only one concurrent request reserved the seeded final item.
 - Root `npm run db:seed` with the isolated SQLite URL: passed and seeded demo records through the moved `user/` data and Prisma modules.
 - `npm audit --audit-level=moderate`: 0 known vulnerabilities at the time run.
+- After workspace dependency cleanup, lint, typecheck, both production builds, SQLite/PostgreSQL Prisma validation, and dependency audit passed again. The isolated SQLite migration/seed and inventory concurrency check passed; Playwright passed 13/13 storefront tests and 4/4 Admin tests using the installed Chrome executable.
 - Both dev apps returned HTTP 200 at their own health/login routes; storefront `/admin` returned 404. They both accessed the same isolated SQLite file via the root-relative URL mapping.
 - Browser tests used installed Chrome through `PLAYWRIGHT_CHROMIUM_EXECUTABLE`; Firefox and WebKit were not run.
+- A Knip unused-file scan could not run because Windows Application Control blocked its OXC native parser. ESLint/typecheck passed, and dependency-scan findings were checked against CSS/config use before removing only confirmed unused direct dependencies.
 - Live PostgreSQL migration, authenticated Admin CRUD, OAuth callbacks, and real email delivery remain unverified.
