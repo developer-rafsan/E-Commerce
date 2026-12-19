@@ -26,16 +26,17 @@ SQLite migrations in `prisma/migrations/` are additive and were applied locally 
 
 ## Vercel setup
 
-Deploy the storefront and Admin as two Vercel projects from the same repository root:
+Deploy the storefront and Admin as two Vercel projects from the same Git repository, using separate project roots:
 
-1. Storefront project build command: `npm run build`; assign the customer-facing domain.
-2. Admin project build command: `npm run admin:build`; assign a separate operations domain. The storefront has no Admin routes.
-3. Configure both projects with the same hosted PostgreSQL `DATABASE_URL` and `DIRECT_URL`. Apply the database migration once from a controlled release job, not once per app build.
-4. Set the storefront's own `AUTH_SECRET` and storefront-domain `AUTH_URL`. Set Admin's separate `ADMIN_AUTH_SECRET` and Admin-domain `ADMIN_AUTH_URL` (or set Admin's app-specific `AUTH_URL` to that same Admin domain). Do not reuse the storefront secret or URL for Admin. Keep OAuth/Resend variables server-only.
-5. Set `TRUST_PROXY_IP_HEADERS=true` only when the platform overwrites `x-real-ip`. Configure support/contact variables on the storefront project.
-6. Register provider callback URLs separately for each app and verify CSP, login, order/profile behavior, and database readiness on both deployed hosts.
-7. Promote a verified owner account with `npm run admin:promote -- owner@example.com` from a controlled runner. Production requires temporarily setting `ADMIN_BOOTSTRAP_ENABLED=true`; disable it immediately after the audited one-time operation.
-8. Add monitoring, managed PostgreSQL backup/PITR, alerts, and a restore rehearsal. None is configured by this repository.
+1. Set the storefront Vercel project's Root Directory to `user/`; build with `npm run build` and assign the customer-facing domain.
+2. Set the Admin Vercel project's Root Directory to `admin/`; build with `npm run build` and assign a separate operations domain. The storefront has no Admin routes.
+3. Enable access to source files outside each project root so both apps can read the root Prisma schema/client and workspace lockfile. Use the root npm workspace install; keep the shared lockfile and database files at the repository root.
+4. Configure both projects with the same hosted PostgreSQL `DATABASE_URL` and `DIRECT_URL`. Apply the database migration once from a controlled release job, not once per app build.
+5. Set the storefront's own `AUTH_SECRET` and storefront-domain `AUTH_URL`. Set Admin's separate `ADMIN_AUTH_SECRET` and Admin-domain `ADMIN_AUTH_URL` (or set Admin's app-specific `AUTH_URL` to that same Admin domain). Do not reuse the storefront secret or URL for Admin. Keep OAuth/Resend variables server-only.
+6. Set `TRUST_PROXY_IP_HEADERS=true` only when the platform overwrites `x-real-ip`. Configure support/contact variables on the storefront project.
+7. Register provider callback URLs separately for each app and verify CSP, login, order/profile behavior, and database readiness on both deployed hosts.
+8. Promote a verified owner account with `npm run admin:promote -- owner@example.com` from a controlled runner. Production requires temporarily setting `ADMIN_BOOTSTRAP_ENABLED=true`; disable it immediately after the audited one-time operation.
+9. Add monitoring, managed PostgreSQL backup/PITR, alerts, and a restore rehearsal. None is configured by this repository.
 
 ## Email and OAuth setup
 

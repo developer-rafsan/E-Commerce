@@ -1,10 +1,18 @@
 # SUMU SHOP
 
-Bangladesh-focused, Bangla-first ecommerce storefront built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Swiper, Auth.js, and Prisma 7. The initial fulfillment method is Cash on Delivery; direct online payments are not implemented.
+Bangladesh-focused, Bangla-first ecommerce workspace with two separate Next.js projects. `user/` is the customer storefront and `admin/` is the operations panel. The initial fulfillment method is Cash on Delivery; direct online payments are not implemented.
 
 ## Current readiness
 
-Catalog, inventory, checkout, customer accounts, admin operations, and order-status history are database-backed. The storefront and Admin are separate Next.js apps in this workspace: the customer site runs at `http://localhost:4001`, and Admin runs at `http://localhost:4002`. They share the Prisma database; Admin has its own login, Auth.js secret, cookies, routes, layout, and code. Local development uses SQLite; production is designed for hosted PostgreSQL. The database is seeded with illustrative demo products only. `CATALOG_APPROVED` and `COD_ORDERS_ENABLED` remain disabled by default until the owner approves real product data, support details, delivery rules, policies, and operations. Production OAuth, email delivery, PostgreSQL migrations, monitoring, and backup restoration have not been verified with live services.
+Catalog, inventory, checkout, customer accounts, admin operations, and order-status history are database-backed. The customer site runs at `http://localhost:4001`; Admin runs at `http://localhost:4002`. Their code, configuration, login, session secrets, cookies, routes, and layout are kept in separate project folders. They share the root Prisma schema/database. Local development uses SQLite; production is designed for hosted PostgreSQL. The database is seeded with illustrative demo products only. `CATALOG_APPROVED` and `COD_ORDERS_ENABLED` remain disabled by default until the owner approves real product data, support details, delivery rules, policies, and operations. Production OAuth, email delivery, PostgreSQL migrations, monitoring, and backup restoration have not been verified with live services.
+
+```text
+E-Commerce/
+├── user/       # Customer storefront project
+├── admin/      # Separate Admin project
+├── prisma/     # Shared database schema and migrations
+└── package.json  # Workspace commands for both projects
+```
 
 ## Local setup (PowerShell)
 
@@ -24,13 +32,13 @@ npm run dev
 
 The storefront uses port `4001`: <http://localhost:4001>. The seed command is allowed only outside production, and its sample products and generic 70 BDT delivery rule are demo content. It preserves existing inventory and delivery rules. Do not treat seeded values as real store data.
 
-In another terminal, start Admin with `npm run admin:dev`. Admin login is at <http://localhost:4002/login>. Its runner generates a separate local `ADMIN_AUTH_SECRET` in the ignored root `.env.local` if one is missing. Register the Admin callback URLs separately: `http://localhost:4002/api/auth/callback/google` and `http://localhost:4002/api/auth/callback/facebook`.
+In another terminal, start Admin with `npm run admin:dev`. Admin login is at <http://localhost:4002/login>. Its runner generates a separate local `ADMIN_AUTH_SECRET` in the ignored root `.env.local` if one is missing. Register the Admin callback URLs separately: `http://localhost:4002/api/auth/callback/google` and `http://localhost:4002/api/auth/callback/facebook`. You can also run `npm run dev` from inside `user/` or `admin/` to start that project directly.
 
 ## Storefront and operations
 
 - Storefront routes: `/`, `/shop`, `/categories`, `/categories/[slug]`, `/brands`, `/brands/[name]`, `/product/[slug]`, `/cart`, `/favorites`, `/checkout`.
 - Customer routes: `/login`, `/profile`; profile access is server-protected and profile mutations are scoped to the session user.
-- Admin app: `admin-panel/`, independently served on port `4002`; it has its own login, dashboard, product/category/brand management, inventory, orders, customers, and delivery settings. The storefront has no Admin routes or Admin layout.
+- Admin project: `admin/`, independently served on port `4002`; it has its own login, dashboard, product/category/brand management, inventory, orders, customers, and delivery settings. The storefront project in `user/` has no Admin routes or Admin layout.
 - Health and catalog endpoints: `/api/health`, `/api/catalog`.
 - Policies: `/privacy`, `/terms`, `/delivery-returns`. These are structured drafts and require owner review before publication.
 - Robots and sitemap: `/robots.txt`, `/sitemap.xml`. Indexing depends on catalog approval.
@@ -52,24 +60,29 @@ npm run db:seed       # demo data only; requires ALLOW_DEMO_SEED=true
 npm run test:inventory # use only an isolated non-production database
 ```
 
-Local SQLite migrations are in `prisma/migrations/`. Fresh PostgreSQL installations use `prisma/migrations-postgresql/`; set `PRISMA_PROVIDER=postgresql` before Prisma generation/build/migration and configure both runtime `DATABASE_URL` and direct migration `DIRECT_URL`. `scripts/sync-prisma-schemas.mjs` keeps the provider-specific Prisma schemas aligned. The PostgreSQL SQL has been generated and validated, but not run against a live PostgreSQL service.
+Local SQLite migrations are in root `prisma/migrations/`. Fresh PostgreSQL installations use root `prisma/migrations-postgresql/`; set `PRISMA_PROVIDER=postgresql` before Prisma generation/build/migration and configure both runtime `DATABASE_URL` and direct migration `DIRECT_URL`. Root `scripts/sync-prisma-schemas.mjs` keeps the provider-specific Prisma schemas aligned. The PostgreSQL SQL has been generated and validated, but not run against a live PostgreSQL service.
 
 ## Validation
 
 ```powershell
 npm run lint
 npm run typecheck
+npm run user:build
+npm run admin:build
 npx prisma validate --schema prisma/schema.prisma
 $env:PRISMA_PROVIDER = 'postgresql'
 npx prisma validate --schema prisma/schema.postgresql.prisma
 $env:PRISMA_PROVIDER = 'sqlite'
 npm run test:inventory
 npm test
-npm run build -- --webpack
+npm run user:test
+npm run admin:test
 npm audit --audit-level=moderate
 ```
 
 Playwright tests run a production build on port 4001 and use CI-only rate-limit bypass with external email delivery disabled. Chromium is required. If its managed executable is unavailable, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a compatible Chrome executable. Firefox, WebKit, real OAuth callbacks, and live email delivery are not covered by the local suite.
+
+Root commands such as `npm run lint` and `npm run typecheck` check both projects. Commands prefixed `user:` or `admin:` target just one project.
 
 ## Environment and deployment
 

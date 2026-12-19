@@ -6,7 +6,7 @@
 - Keep customer/order mutations in authenticated server code, validate every submitted field, and verify order ownership in the database query.
 - Apply additive Prisma migrations and document operational effects. Never commit `.env.local`, credentials, customer records, SQLite databases, generated clients, or planning artifacts.
 - Keep the nonce CSP propagation and its browser coverage in place. Read the installed Next.js docs in `node_modules/next/dist/docs/` before changing Next.js APIs.
-- The active catalog, inventory, delivery rules, orders, addresses, status history, and admin audit events are stored in Prisma; `data/catalog-seed.ts` contains demo-only seed values.
+- The active catalog, inventory, delivery rules, orders, addresses, status history, and admin audit events are stored in root Prisma; `user/data/catalog-seed.ts` contains demo-only seed values.
 - Local development uses SQLite. Vercel production requires hosted PostgreSQL, with provider-specific migrations and schemas documented in `DEPLOYMENT.md`.
 - Admin access is checked against the database role in each protected server action. Keep customer, order, and inventory mutations server-authorized.
 - Product variants and uploaded image storage are intentionally unsupported until the store owner supplies those requirements.

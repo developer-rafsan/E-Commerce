@@ -1,5 +1,5 @@
-import { brandsFromProducts, categories, products } from "@/data/catalog-seed";
-import { prisma } from "@/lib/prisma";
+import { brandsFromProducts, categories, products } from "../user/data/catalog-seed";
+import { prisma } from "../user/lib/prisma";
 
 function slugify(value: string) {
   return value.normalize("NFKC").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");

@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@shared/*": [
+        "../*"
       ]
     }
   },
@@ -41,6 +44,6 @@
     ".next-audit",
     "out",
     "build",
-    "admin-panel"
+    "../admin"
   ]
 }

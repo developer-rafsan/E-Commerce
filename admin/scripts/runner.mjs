@@ -12,7 +12,7 @@ const { loadEnvConfig } = require("@next/env");
 const [command, ...args] = process.argv.slice(2);
 
 if (!command || !["dev", "build", "start"].includes(command)) {
-  console.error("Usage: npm run <dev|build|start> --workspace @sumu/admin-panel [...args]");
+  console.error("Usage: npm run <dev|build|start> --workspace @sumu/admin [...args]");
   process.exit(1);
 }
 

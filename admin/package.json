@@ -1,12 +1,12 @@
 {
-  "name": "@sumu/admin-panel",
+  "name": "@sumu/admin",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "node scripts/runner.mjs dev",
     "build": "node scripts/runner.mjs build",
     "start": "node scripts/runner.mjs start",
-    "lint": "eslint app lib scripts tests auth.ts proxy.ts next.config.ts",
+    "lint": "eslint app components lib scripts tests auth.ts proxy.ts next.config.ts",
     "typecheck": "tsc --noEmit",
     "promote": "tsx scripts/promote.ts",
     "test": "playwright test"

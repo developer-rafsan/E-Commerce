@@ -2,9 +2,10 @@
 
 ## 2026-12-19 — Split Admin into its own app
 
-- Moved the Admin dashboard, product/category/brand management, inventory, orders, customers, and delivery settings into the standalone `admin-panel/` workspace. The storefront no longer ships `/admin` routes or an Admin layout.
+- Moved the Admin dashboard, product/category/brand management, inventory, orders, customers, and delivery settings into the separate `admin/` project folder. The storefront project in `user/` no longer ships `/admin` routes or an Admin layout.
 - Added independent Admin login on port 4002 with its own Auth.js secret, cookie namespace, eight-hour session, provider callback URL, database role checks, rate-limit scope, CSP, security headers, health, and robots routes.
 - Both apps use the same database so catalog and order data stay synchronized. Added dedicated Admin build, lint, typecheck, promotion, and browser-test commands.
+- Moved the storefront and all its routes, components, assets, scripts, tests, and Next.js configuration into `user/`. The repository root now orchestrates both projects and owns the shared Prisma schema, migrations, generated client, and workspace lockfile.
 
 ## 2026-12-19 — Verified Google account linking
 

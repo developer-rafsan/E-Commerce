@@ -40,14 +40,14 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run db:seed
       - run: npm run test:inventory
-      - run: npm run lint
-      - run: npm run build -- --webpack
+      - run: npm run user:lint
       - run: npm run admin:lint
-      - run: npm run admin:typecheck
+      - run: npm run user:build
+      - run: npm run user:typecheck
       - run: npm run admin:build
-      - run: npm run typecheck
+      - run: npm run admin:typecheck
       - run: npx playwright install chromium --with-deps
-      - run: npm run test:e2e
+      - run: npm run user:test
       - run: npm run admin:test
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
@@ -63,21 +63,22 @@ jobs:
           name: sumu-shop-production
           include-hidden-files: true
           path: |
-            .next/
-            !.next/cache/**
-            !.next/dev/**
-            admin-panel/.next/
-            !admin-panel/.next/cache/**
-            !admin-panel/.next/dev/**
-            admin-panel/package.json
-            admin-panel/next.config.ts
-            admin-panel/scripts/runner.mjs
-            public/
+            user/.next/
+            !user/.next/cache/**
+            !user/.next/dev/**
+            admin/.next/
+            !admin/.next/cache/**
+            !admin/.next/dev/**
+            user/package.json
+            user/next.config.ts
+            user/scripts/next-runner.mjs
+            admin/package.json
+            admin/next.config.ts
+            admin/scripts/runner.mjs
+            user/public/
             prisma/schema.prisma
             prisma/migrations/
             prisma.config.ts
             package.json
             package-lock.json
-            next.config.ts
-            scripts/next-runner.mjs
           retention-days: 14

@@ -1,6 +1,6 @@
 # Routes and server actions
 
-There is no public REST API for modifying products or orders. Data-changing operations use Next.js Server Actions with server-side input validation and session/role checks. Auth.js owns its callback endpoints.
+There is no public REST API for modifying products or orders. Customer Server Actions live in `user/app/` and Admin Server Actions in `admin/app/`; both validate inputs and enforce their own server-side identity/role checks. Auth.js owns each project's callback endpoints.
 
 ## Route handlers
 
@@ -38,7 +38,7 @@ Guest or signed-in COD order. Production requires both `COD_ORDERS_ENABLED=true`
 
 ### Admin actions
 
-`admin-panel/app/actions.ts` contains product create/update/archive, category and brand create/update/deactivate, inventory adjustment, delivery-rule changes, and validated order-status transitions. Each action calls the Admin app's `requireAdmin()` and re-checks the actor role in the shared database. Inventory changes, order history, and audit events are transactionally recorded where needed. The customer app does not expose Admin actions.
+`admin/app/actions.ts` contains product create/update/archive, category and brand create/update/deactivate, inventory adjustment, delivery-rule changes, and validated order-status transitions. Each action calls the Admin app's `requireAdmin()` and re-checks the actor role in the shared database. Inventory changes, order history, and audit events are transactionally recorded where needed. The customer project in `user/` does not expose Admin actions.
 
 ## Error behavior
 

@@ -1,4 +1,7 @@
 ﻿import type { NextConfig } from "next";
+import path from "node:path";
+
+const repositoryRoot = path.resolve(process.cwd(), "..");
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -13,6 +16,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  outputFileTracingRoot: repositoryRoot,
+  turbopack: { root: repositoryRoot },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };
 export default nextConfig;

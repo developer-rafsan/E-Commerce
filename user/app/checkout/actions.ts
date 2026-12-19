@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "../../../generated/prisma/client";
 import { getSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { reserveEmailAttempt } from "@/lib/email-rate-limit";
