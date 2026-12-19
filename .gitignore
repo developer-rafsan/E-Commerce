@@ -6,6 +6,12 @@
 # Next.js build output
 /.next/
 /.next-audit/
+/.next-split-check/
+/admin-panel/.next/
+/admin-panel/next-env.d.ts
+/admin-panel/*.tsbuildinfo
+/admin-panel/playwright-report/
+/admin-panel/test-results/
 /out/
 /build/
 /generated/

@@ -4,7 +4,7 @@ Bangladesh-focused, Bangla-first ecommerce storefront built with Next.js 16 App 
 
 ## Current readiness
 
-Catalog, inventory, checkout, customer accounts, admin operations, and order-status history are database-backed. Local development uses SQLite; production is designed for hosted PostgreSQL. The database is seeded with illustrative demo products only. `CATALOG_APPROVED` and `COD_ORDERS_ENABLED` remain disabled by default, so production orders and catalog indexing are gated until the owner approves real product data, support details, delivery rules, policies, and operations. Production OAuth, email delivery, PostgreSQL migrations, monitoring, and backup restoration have not been verified with live services.
+Catalog, inventory, checkout, customer accounts, admin operations, and order-status history are database-backed. The storefront and Admin are separate Next.js apps in this workspace: the customer site runs at `http://localhost:4001`, and Admin runs at `http://localhost:4002`. They share the Prisma database; Admin has its own login, Auth.js secret, cookies, routes, layout, and code. Local development uses SQLite; production is designed for hosted PostgreSQL. The database is seeded with illustrative demo products only. `CATALOG_APPROVED` and `COD_ORDERS_ENABLED` remain disabled by default until the owner approves real product data, support details, delivery rules, policies, and operations. Production OAuth, email delivery, PostgreSQL migrations, monitoring, and backup restoration have not been verified with live services.
 
 ## Local setup (PowerShell)
 
@@ -24,11 +24,13 @@ npm run dev
 
 The storefront uses port `4001`: <http://localhost:4001>. The seed command is allowed only outside production, and its sample products and generic 70 BDT delivery rule are demo content. It preserves existing inventory and delivery rules. Do not treat seeded values as real store data.
 
+In another terminal, start Admin with `npm run admin:dev`. Admin login is at <http://localhost:4002/login>. Its runner generates a separate local `ADMIN_AUTH_SECRET` in the ignored root `.env.local` if one is missing. Register the Admin callback URLs separately: `http://localhost:4002/api/auth/callback/google` and `http://localhost:4002/api/auth/callback/facebook`.
+
 ## Storefront and operations
 
 - Storefront routes: `/`, `/shop`, `/categories`, `/categories/[slug]`, `/brands`, `/brands/[name]`, `/product/[slug]`, `/cart`, `/favorites`, `/checkout`.
 - Customer routes: `/login`, `/profile`; profile access is server-protected and profile mutations are scoped to the session user.
-- Admin routes: `/admin` with product, category, brand, inventory, order, customer, and delivery-rule management. Actions check database roles on the server.
+- Admin app: `admin-panel/`, independently served on port `4002`; it has its own login, dashboard, product/category/brand management, inventory, orders, customers, and delivery settings. The storefront has no Admin routes or Admin layout.
 - Health and catalog endpoints: `/api/health`, `/api/catalog`.
 - Policies: `/privacy`, `/terms`, `/delivery-returns`. These are structured drafts and require owner review before publication.
 - Robots and sitemap: `/robots.txt`, `/sitemap.xml`. Indexing depends on catalog approval.

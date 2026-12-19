@@ -19,7 +19,8 @@
 
 - Never trust browser prices, discounts, stock, delivery fees, totals, order status, or identity claims. Recalculate on the server.
 - Use Prisma transactions for checkout, inventory reservations, address defaults, and status changes. Preserve immutable order-item snapshots.
-- Protect admin pages and mutations using server-side database role checks. Frontend visibility is not authorization.
+- The storefront and Admin live in separate apps: storefront on port 4001, `admin-panel/` on port 4002. They share the database, but Admin has a separate login, session secret, cookies, and layout. Keep Admin routes out of the storefront.
+- Protect Admin pages and mutations using server-side database role checks. Frontend visibility is not authorization.
 - Keep environment secrets server-only. Never print or commit secrets, session tokens, customer data, SQLite files, or planning artifacts.
 - Keep `CATALOG_APPROVED` and `COD_ORDERS_ENABLED` false until the owner approves actual products, prices, fulfillment, contact channels, delivery rules, and policy text.
 - Production rate limiting requires a trusted proxy that overwrites `x-real-ip`; never trust a client-supplied forwarding header without proxy configuration.
@@ -39,6 +40,10 @@ npm run typecheck
 npx prisma validate --schema prisma/schema.prisma
 npm run test:inventory
 npm test
+npm run admin:lint
+npm run admin:typecheck
+npm run admin:build
+npm run admin:test
 npm run build -- --webpack
 ```
 

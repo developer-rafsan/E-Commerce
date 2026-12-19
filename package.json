@@ -2,6 +2,7 @@
   "name": "sumu-shop",
   "version": "0.1.0",
   "private": true,
+  "workspaces": ["admin-panel"],
   "scripts": {
     "dev": "node scripts/next-runner.mjs dev",
     "build": "node scripts/next-runner.mjs build",
@@ -14,7 +15,13 @@
     "db:migrate": "npm run db:sync-schemas && prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:sync-schemas": "node scripts/sync-prisma-schemas.mjs",
-    "admin:promote": "tsx scripts/promote-admin.ts",
+    "admin:dev": "npm run dev --workspace=@sumu/admin-panel",
+    "admin:build": "npm run build --workspace=@sumu/admin-panel",
+    "admin:start": "npm run start --workspace=@sumu/admin-panel",
+    "admin:lint": "npm run lint --workspace=@sumu/admin-panel",
+    "admin:typecheck": "npm run typecheck --workspace=@sumu/admin-panel",
+    "admin:test": "npm run test --workspace=@sumu/admin-panel",
+    "admin:promote": "npm run promote --workspace=@sumu/admin-panel --",
     "test:inventory": "tsx scripts/test-inventory-concurrency.ts",
     "postinstall": "node scripts/sync-prisma-schemas.mjs && prisma generate"
   },

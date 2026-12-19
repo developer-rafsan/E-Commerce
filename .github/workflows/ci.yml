@@ -22,6 +22,8 @@ jobs:
       DATABASE_URL: file:./prisma/ci.db
       DIRECT_URL: file:./prisma/ci.db
       AUTH_SECRET: ci-only-isolated-test-secret-never-deploy
+      ADMIN_AUTH_SECRET: ci-only-separate-admin-secret-never-deploy
+      ADMIN_AUTH_URL: http://localhost:4002
       AUTH_TRUST_HOST: "true"
       COD_ORDERS_ENABLED: "true"
       CATALOG_APPROVED: "true"
@@ -40,9 +42,13 @@ jobs:
       - run: npm run test:inventory
       - run: npm run lint
       - run: npm run build -- --webpack
+      - run: npm run admin:lint
+      - run: npm run admin:typecheck
+      - run: npm run admin:build
       - run: npm run typecheck
       - run: npx playwright install chromium --with-deps
       - run: npm run test:e2e
+      - run: npm run admin:test
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
@@ -60,6 +66,12 @@ jobs:
             .next/
             !.next/cache/**
             !.next/dev/**
+            admin-panel/.next/
+            !admin-panel/.next/cache/**
+            !admin-panel/.next/dev/**
+            admin-panel/package.json
+            admin-panel/next.config.ts
+            admin-panel/scripts/runner.mjs
             public/
             prisma/schema.prisma
             prisma/migrations/

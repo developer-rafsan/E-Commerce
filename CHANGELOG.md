@@ -1,10 +1,16 @@
 # Changelog
 
+## 2026-12-19 — Split Admin into its own app
+
+- Moved the Admin dashboard, product/category/brand management, inventory, orders, customers, and delivery settings into the standalone `admin-panel/` workspace. The storefront no longer ships `/admin` routes or an Admin layout.
+- Added independent Admin login on port 4002 with its own Auth.js secret, cookie namespace, eight-hour session, provider callback URL, database role checks, rate-limit scope, CSP, security headers, health, and robots routes.
+- Both apps use the same database so catalog and order data stay synchronized. Added dedicated Admin build, lint, typecheck, promotion, and browser-test commands.
+
 ## 2026-12-19 — Verified Google account linking
 
 - Fixed the `OAuthAccountNotLinked` loop when a Google verified email matched an existing account. Only Google profiles asserting a verified email can link automatically; other providers retain Auth.js's safe default. Added a clear login error message and browser regression coverage.
 - Distinguished unavailable OAuth configuration/network errors in the login UI. Google OAuth still needs local DNS/network access to Google's endpoints for the complete flow.
-- Preserved validated same-origin login callback destinations so sign-in from `/admin` returns to the dashboard instead of always opening `/profile`.
+- Preserved validated same-origin login callback destinations for customer sign-in; Admin uses its own callback flow.
 
 ## 2026-12-19 — Database-backed commerce implementation
 

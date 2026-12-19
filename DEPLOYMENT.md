@@ -26,21 +26,23 @@ SQLite migrations in `prisma/migrations/` are additive and were applied locally 
 
 ## Vercel setup
 
-1. Import the Git repository and use the repository's default `npm run build` command. The runner selects webpack on Windows; Vercel uses its supported Linux build runtime.
-2. Add PostgreSQL and all server-only Auth.js/Resend secrets for Preview and Production separately. Set `PRISMA_PROVIDER=postgresql`, `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_URL`, `SITE_URL`, and `TRUST_PROXY_IP_HEADERS=true` for the trusted Vercel proxy.
-3. Add the approved public support phone, WhatsApp number, support email, Messenger URL, and Facebook page URL as `NEXT_PUBLIC_*` variables. These values are public storefront content, not secrets.
-4. Apply migrations with `npx prisma migrate deploy` against the intended DB using a controlled release job/runner. Do not use the local SQLite database on Vercel.
-5. Assign the final domain, configure HTTPS/DNS, then register provider callback URLs: `https://<domain>/api/auth/callback/google` and `https://<domain>/api/auth/callback/facebook`.
-6. Verify CSP, OAuth, profile, email, checkout, and database readiness against the deployed domain using test accounts and approved test products.
-7. Promote a verified owner account with `npm run admin:promote -- owner@example.com` from a controlled runner. For production, temporarily set `ADMIN_BOOTSTRAP_ENABLED=true`, execute once, verify the admin audit row and access, then disable it.
-8. Add external error monitoring, structured logs/alerts, provider-managed backup/PITR, and a restore rehearsal. None is configured by this repository.
+Deploy the storefront and Admin as two Vercel projects from the same repository root:
+
+1. Storefront project build command: `npm run build`; assign the customer-facing domain.
+2. Admin project build command: `npm run admin:build`; assign a separate operations domain. The storefront has no Admin routes.
+3. Configure both projects with the same hosted PostgreSQL `DATABASE_URL` and `DIRECT_URL`. Apply the database migration once from a controlled release job, not once per app build.
+4. Set the storefront's own `AUTH_SECRET` and storefront-domain `AUTH_URL`. Set Admin's separate `ADMIN_AUTH_SECRET` and Admin-domain `ADMIN_AUTH_URL` (or set Admin's app-specific `AUTH_URL` to that same Admin domain). Do not reuse the storefront secret or URL for Admin. Keep OAuth/Resend variables server-only.
+5. Set `TRUST_PROXY_IP_HEADERS=true` only when the platform overwrites `x-real-ip`. Configure support/contact variables on the storefront project.
+6. Register provider callback URLs separately for each app and verify CSP, login, order/profile behavior, and database readiness on both deployed hosts.
+7. Promote a verified owner account with `npm run admin:promote -- owner@example.com` from a controlled runner. Production requires temporarily setting `ADMIN_BOOTSTRAP_ENABLED=true`; disable it immediately after the audited one-time operation.
+8. Add monitoring, managed PostgreSQL backup/PITR, alerts, and a restore rehearsal. None is configured by this repository.
 
 ## Email and OAuth setup
 
-- Google console callback: `https://<domain>/api/auth/callback/google`.
-- Meta developer callback: `https://<domain>/api/auth/callback/facebook`; verify app mode, approved permissions, and business requirements with Meta.
+- Storefront callbacks: `https://<storefront-domain>/api/auth/callback/google` and `/api/auth/callback/facebook`.
+- Admin callbacks: `https://<admin-domain>/api/auth/callback/google` and `/api/auth/callback/facebook`.
 - Passwordless Auth.js mail uses `AUTH_RESEND_KEY` and `AUTH_RESEND_FROM`.
-- Order/status messages use `RESEND_API_KEY` and `RESEND_FROM` (they may share a Resend account/key). Verify the sender domain and SPF/DKIM/DMARC at Resend before delivery to real customers.
+- Order/status messages use `RESEND_API_KEY` and `RESEND_FROM`; Admin can override with `ADMIN_RESEND_API_KEY` and `ADMIN_RESEND_FROM`. Verify the sender domain and SPF/DKIM/DMARC at Resend before delivery to real customers.
 - Verify login links, order confirmation, each status email, spam placement, and a failing provider response. Credentials are not available in local verification.
 
 ## Backups and restore
@@ -61,7 +63,7 @@ Verify migration state, core table counts, a test login, catalog reads, an order
 
 ## Environment variable names
 
-Configure local values in the ignored `.env.local`. The application uses `PRISMA_PROVIDER`, `DATABASE_URL` (pooled runtime connection), and `DIRECT_URL` (direct migration connection), plus Auth.js/OAuth, Resend, production gates, trusted proxy IP, admin bootstrap, pool sizing, `SITE_URL`, and public support variables. Configure production values in the hosting provider's secret environment settings; do not copy `.env.local` into source control. Never commit secret values or paste them into issue logs.
+Configure local values in the ignored root `.env.local`. The workspace uses `PRISMA_PROVIDER`, `DATABASE_URL`, `DIRECT_URL`, `PG_POOL_MAX`, storefront `AUTH_SECRET`/`AUTH_URL`, and a separate `ADMIN_AUTH_SECRET`/`ADMIN_AUTH_URL`. Admin may use `ADMIN_AUTH_GOOGLE_ID`, `ADMIN_AUTH_GOOGLE_SECRET`, `ADMIN_AUTH_FACEBOOK_ID`, `ADMIN_AUTH_FACEBOOK_SECRET`, `ADMIN_AUTH_RESEND_KEY`, `ADMIN_AUTH_RESEND_FROM`, `ADMIN_RESEND_API_KEY`, and `ADMIN_RESEND_FROM`; if omitted, it can use the shared provider variables configured for the Admin deployment. Storefront contact variables remain `NEXT_PUBLIC_*`. Also configure `COD_ORDERS_ENABLED`, `CATALOG_APPROVED`, `ADMIN_BOOTSTRAP_ENABLED`, `TRUST_PROXY_IP_HEADERS`, and `SITE_URL` as needed. Configure production values in each Vercel project's secret environment settings; do not copy `.env.local` into source control. Never commit or print secret values.
 
 ## Launch checklist and gates
 

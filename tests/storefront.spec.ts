@@ -6,8 +6,8 @@ const card = '[data-component="product-card"]';
 const category = '[data-component="category-rail"]';
 
 test("login return paths stay on the local site", () => {
-  expect(safeInternalRedirect("/admin")).toBe("/admin");
-  expect(safeInternalRedirect("/admin?tab=inventory")).toBe("/admin?tab=inventory");
+  expect(safeInternalRedirect("/admin")).toBe("/profile");
+  expect(safeInternalRedirect("/admin?tab=inventory")).toBe("/profile");
   expect(safeInternalRedirect("https://example.com/admin")).toBe("/profile");
   expect(safeInternalRedirect("//example.com/admin")).toBe("/profile");
 });
@@ -103,8 +103,8 @@ test("home sliders and shopping flow", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator('[data-component="profile-page"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "SUMU SHOP-এ লগইন" })).toBeVisible();
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+  const adminRoute = await page.goto("/admin");
+  expect(adminRoute?.status()).toBe(404);
   await page.goto("/favorites");
   await expect(page.locator(card)).toHaveCount(1);
 

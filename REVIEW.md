@@ -2,6 +2,16 @@
 
 Review date: 2026-12-19. This review records the current code, local SQLite state, validation performed, and production blockers. “Implemented” means source code exists; it does not imply real services/catalog content have been verified.
 
+## Admin app separation update
+
+The Admin workspace now lives at `admin-panel/` and runs separately on port 4002 (`/login`). The storefront's previous `/admin` routes and server actions have been removed; `/admin` on port 4001 returns 404. Admin has an independent login page, Auth.js secret/cookie names, eight-hour sessions, role-gated layout/actions, CSP, and security headers. Both apps use the shared Prisma database so catalog and order changes appear in the storefront. Admin production OAuth and deployment callbacks still require separate provider configuration.
+
+### Admin separation validation (2026-12-19)
+
+- **Implemented:** separate Next.js workspace, dev/build/start/lint/typecheck/test commands, port 4002, independent Admin login/session/cookies, standalone navigation/layout, and shared database access. CI now builds and tests both apps. Admin mutations check the database role server-side; unauthenticated Admin requests go to `/login`.
+- **Validation:** root and Admin lint/typecheck passed; both production builds passed; SQLite and PostgreSQL Prisma schemas validated; storefront Chromium suite passed 13/13; Admin Chromium suite passed 4/4; inventory concurrency check passed; dependency audit reported zero known vulnerabilities. Both local health routes and Admin login returned HTTP 200; storefront `/admin` returned 404.
+- **Remaining:** live OAuth callbacks require the Admin URL registered separately with Google/Meta; authenticated Admin CRUD and CUSTOMER-role mutation denial need staging-account coverage. Production still requires hosted PostgreSQL and owner credentials. The two apps are separate projects in one npm workspace/repository and share only the database contract/client.
+
 ## Critical
 
 ### Owner-approved live catalog is not present

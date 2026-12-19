@@ -32,9 +32,9 @@ npm run test:inventory
 npm test
 ```
 
-Playwright starts a production build on port 4001 unless `PLAYWRIGHT_BASE_URL` points to an external test server. The test server sets a CI-only rate-limit bypass and blanks Resend configuration so it cannot send external emails. It uses Chromium; if needed set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a compatible installed Chrome executable. The suite covers 320, 375, 390, 430, 768, 1024, 1280, and 1440 pixel viewports; public/private route status, anonymous admin redirect, overflow, browser errors, CSP/header/crawler behavior, health, sliders, search, favorites, cart, and a guest COD order with cart cleanup.
+`npm test` starts the storefront browser suite on port 4001. It covers 320, 375, 390, 430, 768, 1024, 1280, and 1440 pixel viewports; public/private routes, storefront `/admin` absence, overflow, browser errors, CSP/header/crawler behavior, health, sliders, search, favorites, cart, and a guest COD order with cart cleanup.
 
-Current local browser coverage verifies that anonymous access to `/admin` redirects to login, but does not exercise authenticated admin access, CUSTOMER-role action denial, saved-address CRUD, Google/Facebook callbacks, real mailbox delivery, or full checkout race conditions. Firefox/WebKit and screen-reader testing have not been run.
+Run `npm run admin:build` then `npm run admin:test` for the separate Admin app on port 4002. Its browser suite checks standalone login/layout, anonymous workspace protection, health/robots, and responsive login at 320, 390, 768, 1024, and 1440 pixels. Authenticated Admin CRUD, CUSTOMER-role action denial, saved-address CRUD, OAuth callbacks, live email delivery, and full checkout race conditions still need staging coverage. Firefox/WebKit and screen-reader testing have not been run.
 
 ## CI
 
@@ -42,13 +42,15 @@ Current local browser coverage verifies that anonymous access to `/admin` redire
 
 ## Latest verification record
 
-Record the command output in `REVIEW.md` after implementation changes. Most recent local results during this implementation:
+On 2026-12-19, after separating the applications:
 
-- `npm run lint` and `npm run typecheck`: passed.
-- SQLite and PostgreSQL Prisma schema validation: passed.
-- SQLite migrations and guarded seed on isolated and local development databases: passed; a legacy fixture test confirmed the existing user, order, and item snapshot remained present after additive migrations.
-- `npm run test:inventory`: passed; only one concurrent request reserved the seeded final item and stock was restored.
-- Production build using the isolated `.next-audit` directory: passed.
-- Playwright Chromium: 10 passed at the listed breakpoints; the final checkout assertion verifies purchased cart entries are removed.
+- `npm run lint`, `npm run admin:lint`, `npm run typecheck`, and `npm run admin:typecheck`: passed.
+- SQLite and PostgreSQL Prisma schema validation: passed. PostgreSQL validation used a placeholder local URL and did not connect to a database.
+- `npm run build` and `npm run admin:build`: passed with an isolated SQLite test database.
+- Storefront Playwright: 13 passed, including responsive routes, checkout/cart cleanup, and the storefront `/admin` 404 check.
+- Admin Playwright: 4 passed, including standalone login/layout, unauthenticated route protection, health/robots, and responsive widths.
+- `npm run test:inventory`: passed; only one concurrent request reserved the seeded final item.
 - `npm audit --audit-level=moderate`: 0 known vulnerabilities at the time run.
-- PostgreSQL was schema-validated only; no live service was available for migration execution.
+- Both dev apps returned HTTP 200 at their own health/login routes; storefront `/admin` returned 404.
+- Browser tests used installed Chrome through `PLAYWRIGHT_CHROMIUM_EXECUTABLE`; Firefox and WebKit were not run.
+- Live PostgreSQL migration, authenticated Admin CRUD, OAuth callbacks, and real email delivery remain unverified.

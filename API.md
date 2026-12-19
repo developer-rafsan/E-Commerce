@@ -38,7 +38,7 @@ Guest or signed-in COD order. Production requires both `COD_ORDERS_ENABLED=true`
 
 ### Admin actions
 
-`app/admin/actions.ts` contains product create/update/archive, category and brand create/update/deactivate, inventory adjustment, delivery-rule changes, and validated order-status transitions. Each action calls `requireAdmin()` and re-checks the actor role in the database. Inventory changes, order history, and audit events are transactionally recorded where needed. See `ARCHITECTURE.md` for model details.
+`admin-panel/app/actions.ts` contains product create/update/archive, category and brand create/update/deactivate, inventory adjustment, delivery-rule changes, and validated order-status transitions. Each action calls the Admin app's `requireAdmin()` and re-checks the actor role in the shared database. Inventory changes, order history, and audit events are transactionally recorded where needed. The customer app does not expose Admin actions.
 
 ## Error behavior
 

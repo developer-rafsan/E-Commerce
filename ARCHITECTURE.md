@@ -2,9 +2,9 @@
 
 ## Runtime
 
-SUMU SHOP uses Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Swiper, Auth.js, Prisma 7, and Resend. Server Components load public catalog and account data. Client Components are reserved for interactive UI such as local cart/favorites, sliders, tabs, and checkout feedback. `proxy.ts` creates per-request CSP nonces; the root layout reads request headers to attach the nonce, so app routes render dynamically rather than being statically cached.
+SUMU SHOP is an npm workspace with two independent Next.js 16 App Router apps. The root app is the Bangla storefront on port 4001; `admin-panel/` is a separate operations app on port 4002. They share the Prisma database/client schema, but Admin has its own Auth.js configuration, login page, secret, cookies, navigation, CSS, and server actions. The storefront contains no Admin route or Admin layout. Both apps use React 19, TypeScript, Tailwind CSS 4, Auth.js, and Prisma 7. Each app owns its CSP proxy and security headers.
 
-`scripts/next-runner.mjs` binds the local dev/start server to port 4001. It uses the installed WebAssembly compiler on Windows to avoid a blocked native SWC binary. Production build uses webpack.
+`scripts/next-runner.mjs` binds the storefront to port 4001. `admin-panel/scripts/runner.mjs` binds Admin to port 4002, loads the shared local environment, and maps a separately generated `ADMIN_AUTH_SECRET` and Admin `AUTH_URL`. Both runners use the installed WebAssembly compiler on Windows to avoid a blocked native SWC binary. Production builds use webpack on Windows.
 
 ## Database providers and migrations
 
@@ -17,7 +17,7 @@ Prisma models are kept in `prisma/schema.prisma` for SQLite and `prisma/schema.p
 
 ## Domain model
 
-- `User`, `Account`, `Session`, and `VerificationToken` support the Auth.js adapter. User roles are `CUSTOMER`, `ADMIN`, `SUPER_ADMIN`, and `MANAGER` strings; the current admin guard grants admin pages/actions to the last three roles.
+- `User`, `Account`, `Session`, and `VerificationToken` support the Auth.js adapters. User roles are `CUSTOMER`, `ADMIN`, `SUPER_ADMIN`, and `MANAGER`; the separate Admin app grants access to the last three after a database lookup.
 - `Address` belongs to one user. Each address can be edited, removed, or selected as the default through ownership-scoped server actions. Legacy scalar delivery fields on `User` mirror the default address for existing profile/checkout behavior.
 - `Category`, `Brand`, `Product`, `ProductCategory`, `ProductImage`, and `Inventory` form the database-backed catalog. A product has one required primary category and optional additional categories, one brand, and an optional unique SKU. Product states are DRAFT, ACTIVE, INACTIVE, and ARCHIVED.
 - Sale price, regular price, current display price, BDT currency, and status are validated in admin actions. Checkout ignores browser prices and recalculates from database price/sale-price fields.
@@ -37,7 +37,7 @@ Prisma models are kept in `prisma/schema.prisma` for SQLite and `prisma/schema.p
 
 ## Authentication and authorization
 
-Auth.js uses JWT sessions with a seven-day maximum age. Google, Facebook, and email providers are enabled only when their credentials/configuration exist. Google/email verified email can associate matching guest orders; Facebook email is not assumed verified. Customer pages redirect to login, and database order queries include the session user ID. Admin layouts and every admin server action independently load and check the database role.
+The storefront and Admin use separate Auth.js JWT sessions, secrets, cookie namespaces, and callback URLs. Storefront sessions last seven days; Admin sessions last eight hours. Admin sign-in accepts only a database user with an `ADMIN`, `SUPER_ADMIN`, or `MANAGER` role; each protected layout and server action repeats the role lookup. Both apps share OAuth account records through Prisma, but their sessions are separate.
 
 Admin bootstrap is an explicit CLI operation: `npm run admin:promote -- verified-account@example.com`. It requires an existing email-verified user; production also requires temporarily enabling `ADMIN_BOOTSTRAP_ENABLED`. The command writes an audit row. Do not expose this as a public route.
 
