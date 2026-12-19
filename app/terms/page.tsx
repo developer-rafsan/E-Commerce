@@ -1,6 +1,17 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { StorePolicy } from "@/components/store-policy";
+
 export const metadata: Metadata = { title: "শর্তাবলি | SUMU SHOP", robots: { index: false, follow: false } };
 
-export default function PolicyPage(){return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16"><h1 className="text-3xl font-extrabold text-[#167A3C]">নীতিমালা শিগগির যোগ করা হবে</h1><p className="mt-4 leading-7 text-gray-600">দোকানের আসল ডেলিভারি, রিটার্ন, গোপনীয়তা ও শর্তাবলি নিশ্চিত হলে এখানে প্রকাশ করা হবে।</p><Link href="/" className="mt-6 inline-block font-bold text-[#167A3C]">হোমে ফিরুন →</Link></main>}
-
+export default function TermsPage() {
+  return <StorePolicy
+    title="শর্তাবলি"
+    intro="এই পৃষ্ঠাটি SUMU SHOP ওয়েবসাইট ব্যবহার ও Cash on Delivery অর্ডারের জন্য মালিক-অনুমোদিত শর্ত প্রকাশের কাঠামো।"
+    sections={[
+      { title: "অর্ডার ও নিশ্চিতকরণ", body: "ওয়েবসাইটে অর্ডার জমা দিলে অর্ডারের তথ্য সিস্টেমে সংরক্ষিত হয় এবং অর্ডার নম্বর তৈরি হয়। অর্ডার গ্রহণ, বাতিল বা পরিবর্তনের চূড়ান্ত ব্যবসায়িক নিয়ম এবং গ্রাহকের সঙ্গে যোগাযোগের সময়সীমা দোকানের মালিককে এখানে নির্দিষ্ট করতে হবে।" },
+      { title: "পণ্য, মূল্য ও প্রাপ্যতা", body: "চেকআউটের সময় বর্তমান সক্রিয় পণ্যের সার্ভার-সংরক্ষিত মূল্য ও মজুত দিয়ে মোট হিসাব তৈরি হয়। লাইভ পণ্যের বিবরণ, ছবি, SKU, মূল্য ও মজুত প্রকাশের আগে মালিকের অনুমোদন প্রয়োজন।" },
+      { title: "পেমেন্ট", body: "বর্তমান সাইটে অনলাইন পেমেন্ট সংযোগ নেই। COD চালু থাকলে ডেলিভারির সময় অনুমোদিত অর্ডারের মূল্য পরিশোধ করা হয়। COD চালুর আগে এলাকার ডেলিভারি চার্জ, সংগ্রহ পদ্ধতি এবং ব্যর্থ ডেলিভারির নিয়ম মালিককে লিখে অনুমোদন করতে হবে।" },
+      { title: "পরিবর্তন ও সহায়তা", body: "পণ্যের প্রাপ্যতা, অর্ডার সংশোধন, বাতিল এবং বিরোধ নিষ্পত্তির চূড়ান্ত নিয়ম এখানে মালিক-অনুমোদিত ভাষায় যুক্ত করতে হবে। সহায়তার যাচাইকৃত যোগাযোগের তথ্য প্রকাশ করতে হবে।" },
+    ]}
+  />;
+}

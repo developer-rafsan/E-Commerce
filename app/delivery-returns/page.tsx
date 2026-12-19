@@ -1,6 +1,17 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { StorePolicy } from "@/components/store-policy";
+
 export const metadata: Metadata = { title: "ডেলিভারি ও রিটার্ন | SUMU SHOP", robots: { index: false, follow: false } };
 
-export default function PolicyPage(){return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16"><h1 className="text-3xl font-extrabold text-[#167A3C]">নীতিমালা শিগগির যোগ করা হবে</h1><p className="mt-4 leading-7 text-gray-600">দোকানের আসল ডেলিভারি, রিটার্ন, গোপনীয়তা ও শর্তাবলি নিশ্চিত হলে এখানে প্রকাশ করা হবে।</p><Link href="/" className="mt-6 inline-block font-bold text-[#167A3C]">হোমে ফিরুন →</Link></main>}
-
+export default function DeliveryReturnsPage() {
+  return <StorePolicy
+    title="ডেলিভারি ও রিটার্ন"
+    intro="ডেলিভারি রুল ড্যাশবোর্ড থেকে জেলা ও এলাকা অনুযায়ী পরিচালিত হয়। নিচের অংশগুলো দোকানের চূড়ান্ত সেবা-নীতির জন্য প্রস্তুত রাখা হয়েছে।"
+    sections={[
+      { title: "ডেলিভারি এলাকা ও চার্জ", body: "সার্ভার সক্রিয় ডেলিভারি রুল না পেলে অর্ডার জমা দেয় না। বর্তমান এলাকা, চার্জ, সম্ভাব্য সময় এবং ফ্রি-ডেলিভারির সীমা অ্যাডমিনে যাচাই করে এই পৃষ্ঠায় প্রকাশ করতে হবে।" },
+      { title: "অর্ডার গ্রহণ ও ডেলিভারি", body: "অর্ডারের অবস্থা অর্ডার ইতিহাসে সংরক্ষিত থাকে। গ্রাহকের সঙ্গে যোগাযোগ, ঠিকানা পরিবর্তন এবং ডেলিভারি ব্যর্থ হলে কী হবে—এসব কার্যকর নিয়ম দোকানের মালিককে নির্দিষ্ট করতে হবে।" },
+      { title: "ফেরত, পরিবর্তন ও রিফান্ড", body: "কোন পণ্য ফেরতযোগ্য, ফেরতের সময়সীমা, পণ্যের অবস্থা, যোগাযোগ পদ্ধতি, ডেলিভারি খরচ এবং রিফান্ড/পরিবর্তনের শর্ত এখানে মালিক-অনুমোদিতভাবে যোগ করতে হবে। অনুমোদিত নিয়ম ছাড়া এই খসড়া কোনো নির্দিষ্ট ফেরত বা রিফান্ডের প্রতিশ্রুতি দেয় না।" },
+      { title: "যোগাযোগ", body: `ডেলিভারি বা পণ্য সংক্রান্ত প্রশ্নে ${process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "দোকানের অনুমোদিত সহায়তা ইমেইল এখানে যোগ করুন"} অথবা যাচাইকৃত ফোন নম্বরে যোগাযোগ করুন।` },
+    ]}
+  />;
+}

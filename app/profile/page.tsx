@@ -17,19 +17,20 @@ export default async function ProfilePage() {
       data: { userId: session.user.id },
     });
   }
-  const [customer, orders] = await Promise.all([
+  const [customer, orders, addresses] = await Promise.all([
     prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true, phone: true, district: true, area: true, address: true } }),
     prisma.order.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: "desc" },
       take: 20,
-      select: { id: true, createdAt: true, status: true, confirmationEmailStatus: true, subtotal: true, items: { select: { id: true, productSlug: true, productName: true, unitPrice: true, quantity: true } } },
+      select: { id: true, orderNumber: true, createdAt: true, status: true, confirmationEmailStatus: true, subtotal: true, deliveryCharge: true, total: true, items: { select: { id: true, productSlug: true, productName: true, productImage: true, unitPrice: true, quantity: true } } },
     }),
+    prisma.address.findMany({ where: { userId: session.user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, label: true, name: true, phone: true, district: true, area: true, address: true, isDefault: true } }),
   ]);
   const user = { name: customer?.name ?? session.user.name, email: session.user.email, image: session.user.image, username: session.user.username, provider: session.user.provider, phone: customer?.phone, district: customer?.district, area: customer?.area, address: customer?.address };
   async function logout() {
     "use server";
     await signOut({ redirectTo: "/login" });
   }
-  return <ProfileDashboard user={user} orders={orders.map(order => ({ ...order, createdAt: order.createdAt.toISOString() }))} logoutAction={logout} />;
+  return <ProfileDashboard user={user} orders={orders.map(order => ({ ...order, createdAt: order.createdAt.toISOString() }))} addresses={addresses} logoutAction={logout} />;
 }

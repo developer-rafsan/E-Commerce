@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { LuArrowRight, LuClipboardCheck, LuHeart, LuShoppingBag } from "react-icons/lu";
 import { useStore } from "@/components/store-provider";
-import { formatPrice, products } from "@/data/products";
+import { formatPrice } from "@/data/products";
 
 export function ProfileShopping({ onSelect }: { onSelect: (tab: "cart" | "favorites") => void }) {
-  const { cart, favorites } = useStore();
-  const quantity = products.reduce((total, product) => total + (cart[product.id] ?? 0), 0);
-  const subtotal = products.reduce((total, product) => total + product.price * (cart[product.id] ?? 0), 0);
+  const { cart, favorites, catalogProducts } = useStore();
+  const quantity = catalogProducts.reduce((total, product) => total + (cart[product.id] ?? 0), 0);
+  const subtotal = catalogProducts.reduce((total, product) => total + product.price * (cart[product.id] ?? 0), 0);
   const number = new Intl.NumberFormat("bn-BD");
 
   const options = [

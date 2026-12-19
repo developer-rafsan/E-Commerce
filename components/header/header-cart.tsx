@@ -3,13 +3,12 @@
 import { LuShoppingBag } from "react-icons/lu";
 import { CartDrawer } from "@/components/cart-drawer";
 import { useStore } from "@/components/store-provider";
-import { formatPrice, products } from "@/data/products";
+import { formatPrice } from "@/data/products";
 import { HeaderCountBadge } from "./header-count-badge";
 
-const productPrices = new Map(products.map(product => [product.id, product.price]));
-
 export function HeaderCart() {
-  const { cart, cartDrawerOpen, openCart, closeCart } = useStore();
+  const { cart, catalogProducts, cartDrawerOpen, openCart, closeCart } = useStore();
+  const productPrices = new Map(catalogProducts.map(product => [product.id, product.price]));
   let count = 0;
   let subtotal = 0;
 

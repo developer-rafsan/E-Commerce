@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { LuCircleCheck, LuShieldCheck } from "react-icons/lu";
-import { products, formatPrice } from "@/data/products";
+import type { Product } from "@/data/products";
+import { formatPrice } from "@/data/products";
 import { useStore } from "@/components/store-provider";
 import { createCodOrder, type CheckoutActionState } from "@/app/checkout/actions";
 import { useRouter } from "next/navigation";
@@ -12,8 +13,8 @@ const fieldClass = "mt-2 w-full rounded-xl border px-4 py-3 font-normal outline-
 const initialState: CheckoutActionState = {};
 type CheckoutFieldName = keyof NonNullable<CheckoutActionState["fieldErrors"]>;
 
-export function CheckoutForm({ directProductSlug, defaultEmail = "", defaultDetails, requestKey }: { directProductSlug?: string; defaultEmail?: string; defaultDetails?: { name: string | null; phone: string | null; district: string | null; area: string | null; address: string | null }; requestKey: string }) {
-  const { cart, deductOrder, ready } = useStore();
+export function CheckoutForm({ directProduct, defaultEmail = "", defaultDetails, requestKey }: { directProduct?: Product; defaultEmail?: string; defaultDetails?: { name: string | null; phone: string | null; district: string | null; area: string | null; address: string | null }; requestKey: string }) {
+  const { cart, catalogProducts, catalogLoading, deductOrder, ready } = useStore();
   const handled = useRef("");
   const router = useRouter();
   const [state, formAction, pending] = useActionState(createCodOrder, initialState);
@@ -32,10 +33,9 @@ export function CheckoutForm({ directProductSlug, defaultEmail = "", defaultDeta
   }, [state.fieldErrors]);
   const getFieldClass = (field: CheckoutFieldName) => `${fieldClass} ${state.fieldErrors?.[field] ? "border-[#a90404] focus:border-[#a90404] focus:ring-[#a90404]/10" : "border-gray-200 focus:border-[#167A3C] focus:ring-[#167A3C]/10"}`;
   const fieldError = (field: CheckoutFieldName) => state.fieldErrors?.[field] ? <span id={`${field}-error`} className="mt-1 block text-xs font-normal text-[#a90404]">{state.fieldErrors[field]}</span> : null;
-  const directProduct = products.find((product) => product.slug === directProductSlug);
   const items = directProduct
     ? [{ product: directProduct, quantity: 1 }]
-    : Object.entries(cart).map(([id, quantity]) => ({ product: products.find((item) => item.id === id), quantity })).filter((item) => item.product);
+    : Object.entries(cart).map(([id, quantity]) => ({ product: catalogProducts.find((item) => item.id === id), quantity })).filter((item): item is { product: Product; quantity: number } => Boolean(item.product));
   const total = items.reduce((sum, item) => sum + item.product!.price * item.quantity, 0);
   const orderItems = items.map(({ product, quantity }) => ({ id: product!.id, quantity }));
 
@@ -48,7 +48,7 @@ export function CheckoutForm({ directProductSlug, defaultEmail = "", defaultDeta
           <p className="mt-2 text-sm leading-6 text-gray-600">লগইন ছাড়াই আপনার Cash on Delivery অর্ডারটি সম্পন্ন হয়েছে। ডেলিভারির সময় পণ্যের মূল্য পরিশোধ করবেন।</p>
           <div className="mt-6 rounded-2xl bg-[#f6f8f5] p-5 text-left">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">অর্ডার নম্বর</span><span className="break-all font-mono text-sm">{state.success.orderId}</span></div>
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-200 pt-3"><span className="font-semibold">মোট · Cash on Delivery</span><strong className="text-[#167A3C]">{formatPrice(state.success.subtotal)}</strong></div>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-200 pt-3"><span className="font-semibold">মোট · Cash on Delivery</span><strong className="text-[#167A3C]">{formatPrice(state.success.total)}</strong></div>
           </div>
           <p role="status" className={`mt-4 text-sm ${state.success.emailSent ? "text-[#167A3C]" : "text-[#a90404]"}`}>
             {state.success.emailSent ? "অর্ডার নিশ্চিতকরণ ইমেইলে পাঠানো হয়েছে।" : "অর্ডার হয়েছে, তবে নিশ্চিতকরণ ইমেইল পাঠানো যায়নি। সহায়তার জন্য আমাদের সঙ্গে যোগাযোগ করুন।"}
@@ -61,7 +61,7 @@ export function CheckoutForm({ directProductSlug, defaultEmail = "", defaultDeta
 
   return (
     <main className="mx-auto min-h-[70vh] max-w-6xl px-4 py-10 sm:px-6">
-      {!items.length ? <div className="mt-8 rounded-2xl bg-white p-8">কার্ট খালি। <Link className="font-bold text-[#167A3C]" href="/shop">পণ্য দেখুন</Link></div> : (
+      {!directProduct && (!ready || catalogLoading) ? <div role="status" className="mt-8 rounded-2xl bg-white p-8 text-gray-600">কার্টের পণ্য যাচাই করা হচ্ছে…</div> : !items.length ? <div className="mt-8 rounded-2xl bg-white p-8">কার্ট খালি। <Link className="font-bold text-[#167A3C]" href="/shop">পণ্য দেখুন</Link></div> : (
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
           <form action={formAction} className="space-y-5 rounded-3xl bg-white p-6 sm:p-8">
             <input type="hidden" name="items" value={JSON.stringify(orderItems)} />

@@ -38,9 +38,11 @@ export default async function OrderCompletePage({ searchParams }: { searchParams
         <h1 className="mt-5 text-2xl font-extrabold text-[#167A3C]">আপনার অর্ডার নিশ্চিত হয়েছে</h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">ইমেইল যাচাই সম্পন্ন। আপনার account তৈরি হয়েছে অথবা account-এ login হয়েছে। অর্ডারটি এখন প্রোফাইলে সংরক্ষিত।</p>
         <div className="mt-7 rounded-2xl bg-[#f6f8f5] p-5 text-left">
-          <div className="flex items-center justify-between gap-3"><span className="font-bold">অর্ডার নম্বর</span><span className="font-mono text-sm">{attachedOrder.id}</span></div>
+          <div className="flex items-center justify-between gap-3"><span className="font-bold">অর্ডার নম্বর</span><span className="font-mono text-sm">{attachedOrder.orderNumber ?? attachedOrder.id}</span></div>
           <div className="mt-3 flex items-center justify-between gap-3"><span className="font-bold">পেমেন্ট</span><span>Cash on Delivery</span></div>
-          <div className="mt-3 flex items-center justify-between gap-3"><span className="font-bold">মোট পণ্যমূল্য</span><strong className="text-[#167A3C]">{formatPrice(attachedOrder.subtotal)}</strong></div>
+          <div className="mt-3 flex items-center justify-between gap-3"><span className="font-bold">পণ্যের মূল্য</span><strong>{formatPrice(attachedOrder.subtotal)}</strong></div>
+          <div className="mt-2 flex items-center justify-between gap-3"><span className="font-bold">ডেলিভারি চার্জ</span><strong>{formatPrice(attachedOrder.deliveryCharge)}</strong></div>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-gray-200 pt-3"><span className="font-bold">মোট</span><strong className="text-[#167A3C]">{formatPrice(attachedOrder.total || attachedOrder.subtotal + attachedOrder.deliveryCharge)}</strong></div>
           <ul className="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm text-gray-600">
             {attachedOrder.items.map((item) => <li key={item.id} className="flex justify-between gap-3"><span>{item.productName} × {item.quantity}</span><span>{formatPrice(item.unitPrice * item.quantity)}</span></li>)}
           </ul>

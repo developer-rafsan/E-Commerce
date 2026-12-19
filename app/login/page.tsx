@@ -4,7 +4,7 @@ import { AuthError } from "next-auth";
 import { FaFacebookF, FaGoogle } from "react-icons/fa6";
 import { LuShieldCheck, LuUserRound } from "react-icons/lu";
 import { getSession, loginProviders, signIn } from "@/auth";
-import { reserveEmailAttempt } from "@/lib/email-rate-limit";
+import { reserveEmailAttempt, reserveOAuthAttempt } from "@/lib/email-rate-limit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "লগইন | SUMU SHOP", robots: { index: false, follow: false } };
@@ -24,6 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     if ((provider !== "google" && provider !== "facebook") || !loginProviders[provider]) {
       redirect("/login?error=Unavailable");
     }
+    if (!await reserveOAuthAttempt(provider)) redirect("/login?error=Unavailable");
     try {
       await signIn(provider, { redirectTo: "/profile" });
     } catch (error) {
