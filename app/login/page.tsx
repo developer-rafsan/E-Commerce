@@ -15,6 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, sent } = await searchParams;
   const errorMessage = error === "OAuthAccountNotLinked"
     ? "এই ইমেইলে আগে অন্যভাবে অ্যাকাউন্ট তৈরি হয়েছে। আগের পদ্ধতিতে লগইন করুন বা ইমেইল লগইন চেষ্টা করুন।"
+    : error === "Configuration"
+      ? "Google লগইন সংযোগ করা যাচ্ছে না। নেটওয়ার্ক ও OAuth সেটিংস যাচাই করে আবার চেষ্টা করুন, অথবা ইমেইল দিয়ে লগইন করুন।"
     : "লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
   const providers = [
     { id: "google", label: "Google দিয়ে লগইন", icon: FaGoogle, style: "text-[#4285f4]" },

@@ -55,6 +55,11 @@ test("login explains when an email is already linked to another provider", async
   await expect(page.locator('p[role="alert"]')).toContainText("এই ইমেইলে আগে অন্যভাবে অ্যাকাউন্ট তৈরি হয়েছে");
 });
 
+test("login explains when the OAuth provider is unavailable", async ({ page }) => {
+  await page.goto("/login?error=Configuration");
+  await expect(page.locator('p[role="alert"]')).toContainText("Google লগইন সংযোগ করা যাচ্ছে না");
+});
+
 test("home sliders and shopping flow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

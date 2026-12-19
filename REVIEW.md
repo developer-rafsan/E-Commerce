@@ -29,10 +29,10 @@ Review date: 2026-12-19. This review records the current code, local SQLite stat
 
 ### Production OAuth, passwordless login, and email delivery are unverified
 
-- **Affected feature / root cause:** sign-in, account linking, order/status email. Local Google OAuth reached its callback, but production callback/domain settings and real Resend delivery remain unverified; Facebook credentials are not configured here.
+- **Affected feature / root cause:** sign-in, account linking, order/status email. A local Google callback previously exposed an existing-account collision, which is now handled for Google-verified email. The latest local attempt then failed before callback because this machine could not resolve `accounts.google.com` or `oauth2.googleapis.com`. Production callback/domain settings and real Resend delivery remain unverified; Facebook credentials are not configured here.
 - **Implemented fix:** Google/Facebook/Resend providers are environment-gated. Google account linking is enabled only after the sign-in callback verifies Google's `email_verified` assertion; Facebook linking remains conservative. The login page explains an existing-account collision. Email sign-in, order confirmation, order-status templates, idempotency keys, failure recording, profile confirmation retry, and generic user-facing failures exist. Email failure does not roll back committed orders.
-- **Validation:** reproduced the local `OAuthAccountNotLinked` callback for an existing email; the account-linking guard and specific error page now typecheck and pass the targeted browser test. Full external Google/Meta flows are not mocked by the E2E suite.
-- **Status / remaining action:** external verification required. Configure production callback URLs and verified sender DNS, then test login/account linking and messages in real inboxes. Status-email retry UI is not implemented.
+- **Validation:** reproduced the local `OAuthAccountNotLinked` callback for an existing email; the verified-email linking guard typechecks. DNS lookup failed for both Google OAuth hosts. Targeted browser tests pass for the existing-account and provider-connection messages. Full external Google/Meta flows are not mocked by the E2E suite.
+- **Status / remaining action:** local Google sign-in remains blocked until this machine can resolve and reach Google's OAuth endpoints. After network/DNS is restored, retest the Google callback and account linking. Production callback URLs and verified sender DNS still require setup; status-email retry UI is not implemented.
 
 ### Trusted proxy configuration is required for production rate limits
 

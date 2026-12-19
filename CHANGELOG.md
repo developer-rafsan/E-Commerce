@@ -3,6 +3,7 @@
 ## 2026-12-19 — Verified Google account linking
 
 - Fixed the `OAuthAccountNotLinked` loop when a Google verified email matched an existing account. Only Google profiles asserting a verified email can link automatically; other providers retain Auth.js's safe default. Added a clear login error message and browser regression coverage.
+- Distinguished unavailable OAuth configuration/network errors in the login UI. Google OAuth still needs local DNS/network access to Google's endpoints for the complete flow.
 
 ## 2026-12-19 — Database-backed commerce implementation
 
