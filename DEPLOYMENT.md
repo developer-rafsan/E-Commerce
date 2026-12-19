@@ -61,7 +61,7 @@ Verify migration state, core table counts, a test login, catalog reads, an order
 
 ## Environment variable names
 
-See `.env.example` for the full set: database/provider, Auth.js and OAuth, Resend, production gates, trusted proxy IP, admin bootstrap, pool sizing, `SITE_URL`, and public support contacts. Never commit secret values or paste them into issue logs.
+Configure local values in the ignored `.env.local`. The application uses `PRISMA_PROVIDER`, `DATABASE_URL` (pooled runtime connection), and `DIRECT_URL` (direct migration connection), plus Auth.js/OAuth, Resend, production gates, trusted proxy IP, admin bootstrap, pool sizing, `SITE_URL`, and public support variables. Configure production values in the hosting provider's secret environment settings; do not copy `.env.local` into source control. Never commit secret values or paste them into issue logs.
 
 ## Launch checklist and gates
 

@@ -16,7 +16,6 @@
 
 # Local environment variables
 .env*
-!.env.example
 
 # Logs and test output
 npm-debug.log*
