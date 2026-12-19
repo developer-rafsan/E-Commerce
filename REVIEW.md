@@ -29,9 +29,9 @@ Review date: 2026-12-19. This review records the current code, local SQLite stat
 
 ### Production OAuth, passwordless login, and email delivery are unverified
 
-- **Affected feature / root cause:** sign-in, account linking, order/status email. Valid Google, Meta, Resend, sender-domain, and production-domain credentials are not available in this environment.
-- **Implemented fix:** Google/Facebook/Resend providers are environment-gated; verified-email logic is provider-aware. Email sign-in, order confirmation, order-status templates, idempotency keys, failure recording, profile confirmation retry, and generic user-facing failures exist. Email failure does not roll back committed orders.
-- **Validation:** code typechecks/builds; E2E runs with Resend disabled and does not call external providers.
+- **Affected feature / root cause:** sign-in, account linking, order/status email. Local Google OAuth reached its callback, but production callback/domain settings and real Resend delivery remain unverified; Facebook credentials are not configured here.
+- **Implemented fix:** Google/Facebook/Resend providers are environment-gated. Google account linking is enabled only after the sign-in callback verifies Google's `email_verified` assertion; Facebook linking remains conservative. The login page explains an existing-account collision. Email sign-in, order confirmation, order-status templates, idempotency keys, failure recording, profile confirmation retry, and generic user-facing failures exist. Email failure does not roll back committed orders.
+- **Validation:** reproduced the local `OAuthAccountNotLinked` callback for an existing email; the account-linking guard and specific error page now typecheck and pass the targeted browser test. Full external Google/Meta flows are not mocked by the E2E suite.
 - **Status / remaining action:** external verification required. Configure production callback URLs and verified sender DNS, then test login/account linking and messages in real inboxes. Status-email retry UI is not implemented.
 
 ### Trusted proxy configuration is required for production rate limits

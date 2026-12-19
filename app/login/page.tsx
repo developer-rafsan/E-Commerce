@@ -13,6 +13,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const session = await getSession();
   if (session?.user?.id) redirect("/profile");
   const { error, sent } = await searchParams;
+  const errorMessage = error === "OAuthAccountNotLinked"
+    ? "এই ইমেইলে আগে অন্যভাবে অ্যাকাউন্ট তৈরি হয়েছে। আগের পদ্ধতিতে লগইন করুন বা ইমেইল লগইন চেষ্টা করুন।"
+    : "লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
   const providers = [
     { id: "google", label: "Google দিয়ে লগইন", icon: FaGoogle, style: "text-[#4285f4]" },
     { id: "facebook", label: "Facebook দিয়ে লগইন", icon: FaFacebookF, style: "text-[#1877f2]" },
@@ -58,7 +61,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-2 text-sm text-gray-600">আপনার Google অথবা Facebook অ্যাকাউন্ট ব্যবহার করুন।</p>
         </div>
         <div className="space-y-4 p-6 sm:p-8">
-          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#a90404]">লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।</p>}
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#a90404]">{errorMessage}</p>}
           {sent === "1" && <p role="status" className="rounded-lg bg-[#e8f2eb] p-3 text-sm text-[#167A3C]">ইমেইল থাকলে লগইন লিংক পাঠানো হয়েছে। ইমেইল ইনবক্স দেখুন।</p>}
           {providers.map(({ id, label, icon: Icon, style }) => (
             <form action={login} key={id}>

@@ -50,6 +50,11 @@ test("security headers, nonce CSP, and crawler exclusion", async ({ request }) =
   expect(health.headers()["cache-control"]).toBe("no-store");
 });
 
+test("login explains when an email is already linked to another provider", async ({ page }) => {
+  await page.goto("/login?error=OAuthAccountNotLinked");
+  await expect(page.locator('p[role="alert"]')).toContainText("এই ইমেইলে আগে অন্যভাবে অ্যাকাউন্ট তৈরি হয়েছে");
+});
+
 test("home sliders and shopping flow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

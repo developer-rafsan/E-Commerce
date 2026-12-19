@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 — Verified Google account linking
+
+- Fixed the `OAuthAccountNotLinked` loop when a Google verified email matched an existing account. Only Google profiles asserting a verified email can link automatically; other providers retain Auth.js's safe default. Added a clear login error message and browser regression coverage.
+
 ## 2026-12-19 — Database-backed commerce implementation
 
 - Added parallel SQLite/PostgreSQL Prisma schemas and provider-specific migration configuration; added additive catalog, inventory, order workflow, snapshot, and rate-limit migrations.

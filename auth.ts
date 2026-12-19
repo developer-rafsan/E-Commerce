@@ -38,14 +38,19 @@ function makeUsername(name: string | null | undefined, identity: string) {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [
-    ...(loginProviders.google ? [Google] : []),
+    // Google account linking is guarded by its verified-email claim in the sign-in callback below.
+    ...(loginProviders.google ? [Google({ allowDangerousEmailAccountLinking: true })] : []),
     ...(loginProviders.facebook ? [Facebook] : []),
     ...(loginProviders.email ? [Resend({ apiKey: process.env.AUTH_RESEND_KEY, from: process.env.AUTH_RESEND_FROM })] : []),
   ],
   pages: { signIn: "/login", error: "/login", verifyRequest: "/login/check-email" },
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === "google") {
+        const googleProfile = profile as { email_verified?: unknown } | undefined;
+        if (googleProfile?.email_verified !== true) return false;
+      }
       if (user.email) user.email = user.email.trim().toLowerCase();
       if (user.id && user.email && user.emailVerified) {
         await prisma.order.updateMany({
